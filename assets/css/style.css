@@ -39,6 +39,9 @@
   --sci3: #7c3aed;
   --sci3-soft: #f5f3ff;
   --sci3-border: #ddd6fe;
+  --sci4: #d97706;
+  --sci4-soft: #fffbeb;
+  --sci4-border: #fde68a;
 
   /* 四上英文文法：活力暖橘色系 */
   --eng: #ea580c;
@@ -99,6 +102,9 @@
   --sci3: #a78bfa;
   --sci3-soft: rgba(124, 58, 237, 0.16);
   --sci3-border: rgba(167, 139, 250, 0.35);
+  --sci4: #fbbf24;
+  --sci4-soft: rgba(217, 119, 6, 0.16);
+  --sci4-border: rgba(251, 191, 36, 0.38);
 
   --eng: #fb923c;
   --eng-soft: rgba(234, 88, 12, 0.16);
@@ -1210,6 +1216,74 @@ body {
 
 .sci3-sec .level-foot {
   color: var(--sci3);
+}
+
+/* 四上第4課：奇妙的電路 (閃電琥珀金色系) */
+.pill-btn.sci4-btn {
+  background: var(--sci4-soft);
+  color: var(--sci4);
+  border-color: var(--sci4-border);
+}
+
+.tab-btn.active[data-subj="science_4"] {
+  background: var(--sci4);
+  border-color: var(--sci4);
+  color: #ffffff;
+}
+
+.subject-section.sci4-sec {
+  border-top: 4px solid var(--sci4);
+}
+
+.sec-badge.sci4 {
+  background: var(--sci4-soft);
+  color: var(--sci4);
+  border: 1px solid var(--sci4-border);
+}
+
+.sci4-sec .level-foot {
+  color: var(--sci4);
+}
+
+/* 題目附圖與錯題本圖片顯示（白底圓角確保深色模式下線條圖依然清晰） */
+.quiz-img-wrap {
+  margin: 12px 0 16px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.quiz-img {
+  max-width: 100%;
+  max-height: 320px;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  display: inline-block;
+  object-fit: contain;
+}
+
+.mistake-img-wrap {
+  margin: 8px 0 10px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.mistake-img {
+  max-width: 100%;
+  max-height: 200px;
+  width: auto;
+  height: auto;
+  border-radius: 6px;
+  display: block;
+  object-fit: contain;
 }
 
 /* 四上英文文法：活力暖橘色系 */
