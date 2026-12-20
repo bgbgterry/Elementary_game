@@ -20,6 +20,8 @@
   const SCI_DATA = window.SCIENCE_GAME_DATA || { cards: [], levels: [] };
   const SCI_DATA_3 = window.SCIENCE_GAME_DATA_3 || { cards: [], levels: [] };
   const SCI_DATA_4 = window.SCIENCE_GAME_DATA_4 || { cards: [], levels: [] };
+  const SOC_DATA_3 = window.SOCIAL_GAME_DATA_3 || { cards: [], levels: [] };
+  const SOC_DATA_4 = window.SOCIAL_GAME_DATA_4 || { cards: [], levels: [] };
   const ENG_DATA = window.ENGLISH_GAME_DATA || { cards: [], levels: [] };
 
   const STORAGE_KEY = "emmaqq_notebook_v1";
@@ -81,6 +83,20 @@
         mastery: {},
         mistakes: {}
       },
+      social_3: {
+        passedLevels: [],
+        highScores: {},
+        seenCards: [],
+        mastery: {},
+        mistakes: {}
+      },
+      social_4: {
+        passedLevels: [],
+        highScores: {},
+        seenCards: [],
+        mastery: {},
+        mistakes: {}
+      },
       english: {
         passedLevels: [],
         highScores: {},
@@ -136,7 +152,7 @@
       if (!pd.idiom) pd.idiom = def.idiom;
       if (!pd.idiom_7_12) pd.idiom_7_12 = def.idiom_7_12;
       if (!pd.science) pd.science = def.science;
-      ["idiom", "idiom_7_12", "science", "science_3", "science_4", "english"].forEach((s) => {
+      ["idiom", "idiom_7_12", "science", "science_3", "science_4", "social_3", "social_4", "english"].forEach((s) => {
         if (!pd[s]) pd[s] = { passedLevels: [], highScores: {}, seenCards: [], mastery: {}, mistakes: {} };
         pd[s].passedLevels = pd[s].passedLevels || [];
         pd[s].highScores = pd[s].highScores || {};
@@ -149,6 +165,8 @@
           s === "idiom" ? (IDIOM_DATA_1_6.levels || []) :
           s === "science_3" ? (SCI_DATA_3.levels || []) :
           s === "science_4" ? (SCI_DATA_4.levels || []) :
+          s === "social_3" ? (SOC_DATA_3.levels || []) :
+          s === "social_4" ? (SOC_DATA_4.levels || []) :
           s === "english" ? (ENG_DATA.levels || []) :
           (SCI_DATA.levels || []);
         if (lvList.length > 0 && pd[s].mistakes) {
@@ -244,6 +262,8 @@
       Object.keys((p.science && p.science.mistakes) || {}).length +
       Object.keys((p.science_3 && p.science_3.mistakes) || {}).length +
       Object.keys((p.science_4 && p.science_4.mistakes) || {}).length +
+      Object.keys((p.social_3 && p.social_3.mistakes) || {}).length +
+      Object.keys((p.social_4 && p.social_4.mistakes) || {}).length +
       Object.keys((p.english && p.english.mistakes) || {}).length
     );
   }
@@ -295,7 +315,12 @@
   }
 
   function findSciCard(q, subj) {
-    const sciObj = subj === "science_4" ? SCI_DATA_4 : (subj === "science_3" ? SCI_DATA_3 : SCI_DATA);
+    const sciObj =
+      subj === "social_4" ? SOC_DATA_4 :
+      subj === "social_3" ? SOC_DATA_3 :
+      subj === "science_4" ? SCI_DATA_4 :
+      subj === "science_3" ? SCI_DATA_3 :
+      SCI_DATA;
     const cards = sciObj.cards || [];
     if (q && q.cardId != null) {
       return cards.find((c) => String(c.id) === String(q.cardId)) || null;
@@ -355,14 +380,18 @@
     const sciLevels = SCI_DATA.levels || [];
     const sci3Levels = SCI_DATA_3.levels || [];
     const sci4Levels = SCI_DATA_4.levels || [];
+    const soc3Levels = SOC_DATA_3.levels || [];
+    const soc4Levels = SOC_DATA_4.levels || [];
     const engLevels = ENG_DATA.levels || [];
-    const totalLevels = idiom1Levels.length + idiom2Levels.length + sciLevels.length + sci3Levels.length + sci4Levels.length + engLevels.length;
+    const totalLevels = idiom1Levels.length + idiom2Levels.length + sciLevels.length + sci3Levels.length + sci4Levels.length + soc3Levels.length + soc4Levels.length + engLevels.length;
     const passedTotal =
       p.idiom.passedLevels.length +
       p.idiom_7_12.passedLevels.length +
       p.science.passedLevels.length +
       ((p.science_3 && p.science_3.passedLevels) || []).length +
       ((p.science_4 && p.science_4.passedLevels) || []).length +
+      ((p.social_3 && p.social_3.passedLevels) || []).length +
+      ((p.social_4 && p.social_4.passedLevels) || []).length +
       ((p.english && p.english.passedLevels) || []).length;
 
     const allIdioms1 = getAllIdiomCards("idiom");
@@ -370,6 +399,8 @@
     const sciCards1 = SCI_DATA.cards || [];
     const sciCards3 = SCI_DATA_3.cards || [];
     const sciCards4 = SCI_DATA_4.cards || [];
+    const socCards3 = SOC_DATA_3.cards || [];
+    const socCards4 = SOC_DATA_4.cards || [];
     const engCards = ENG_DATA.cards || [];
     const seenTotal =
       p.idiom.seenCards.length +
@@ -377,8 +408,10 @@
       p.science.seenCards.length +
       ((p.science_3 && p.science_3.seenCards) || []).length +
       ((p.science_4 && p.science_4.seenCards) || []).length +
+      ((p.social_3 && p.social_3.seenCards) || []).length +
+      ((p.social_4 && p.social_4.seenCards) || []).length +
       ((p.english && p.english.seenCards) || []).length;
-    const totalCards = allIdioms1.length + allIdioms2.length + sciCards1.length + sciCards3.length + sciCards4.length + engCards.length;
+    const totalCards = allIdioms1.length + allIdioms2.length + sciCards1.length + sciCards3.length + sciCards4.length + socCards3.length + socCards4.length + engCards.length;
     const mistakeCount = getTotalMistakeCount();
     const q = state.searchQuery.trim().toLowerCase();
 
@@ -400,13 +433,15 @@
     const showSci1 = state.subjFilter === "all" || state.subjFilter === "science";
     const showSci3 = state.subjFilter === "all" || state.subjFilter === "science_3";
     const showSci4 = state.subjFilter === "all" || state.subjFilter === "science_4";
+    const showSoc3 = state.subjFilter === "all" || state.subjFilter === "social_3";
+    const showSoc4 = state.subjFilter === "all" || state.subjFilter === "social_4";
     const showEng = state.subjFilter === "all" || state.subjFilter === "english";
 
     container.innerHTML = `
       <section class="hero-box">
         <div class="hero-info">
           <h1>歡迎來到 EmmaQQ筆記本 👋</h1>
-          <p>國小四年級上學期｜國語成語（1～12課）＆ 自然（四上1~2課・第3課有趣的聲光現象・第4課奇妙的電路）＆ 英文文法專題</p>
+          <p>國小四年級上學期｜國語成語（1～12課）＆ 自然（1~4課）＆ 社會（第3課家鄉的景觀・第4課家鄉的節慶與節日）＆ 英文文法專題</p>
         </div>
         <div class="hero-stats">
           <div class="stat-chip">
@@ -446,12 +481,18 @@
           <button type="button" class="tab-btn ${state.subjFilter === "science_4" ? "active" : ""}" data-subj="science_4">
             ⚡ 四上 第4課奇妙的電路
           </button>
+          <button type="button" class="tab-btn ${state.subjFilter === "social_3" ? "active" : ""}" data-subj="social_3">
+            🏞️ 社會 第3課家鄉的景觀
+          </button>
+          <button type="button" class="tab-btn ${state.subjFilter === "social_4" ? "active" : ""}" data-subj="social_4">
+            🏮 社會 第4課家鄉的節慶與節日
+          </button>
           <button type="button" class="tab-btn ${state.subjFilter === "english" ? "active" : ""}" data-subj="english">
             🔤 英文・文法
           </button>
         </div>
         <div class="search-box">
-          <input type="search" id="home-search-input" placeholder="🔍 搜尋成語、課次或自然科學關鍵字..." value="${esc(state.searchQuery)}">
+          <input type="search" id="home-search-input" placeholder="🔍 搜尋成語、自然、社會景觀或節慶關鍵字..." value="${esc(state.searchQuery)}">
           ${state.searchQuery ? `<button type="button" class="search-clear" id="home-search-clear" title="清除搜尋">✕</button>` : ""}
         </div>
       </div>
@@ -461,6 +502,8 @@
       ${showSci1 ? buildSciSectionHtml(p, q, "science") : ""}
       ${showSci3 ? buildSciSectionHtml(p, q, "science_3") : ""}
       ${showSci4 ? buildSciSectionHtml(p, q, "science_4") : ""}
+      ${showSoc3 ? buildSciSectionHtml(p, q, "social_3") : ""}
+      ${showSoc4 ? buildSciSectionHtml(p, q, "social_4") : ""}
       ${showEng ? buildEngSectionHtml(p, q) : ""}
     `;
 
@@ -775,17 +818,37 @@
   function buildSciSectionHtml(p, q, subj = "science") {
     const isSci3 = subj === "science_3";
     const isSci4 = subj === "science_4";
-    const sciObj = isSci4 ? SCI_DATA_4 : (isSci3 ? SCI_DATA_3 : SCI_DATA);
+    const isSoc3 = subj === "social_3";
+    const isSoc4 = subj === "social_4";
+    const isSocial = isSoc3 || isSoc4;
+    const sciObj = isSoc4 ? SOC_DATA_4 : (isSoc3 ? SOC_DATA_3 : (isSci4 ? SCI_DATA_4 : (isSci3 ? SCI_DATA_3 : SCI_DATA)));
     const levels = sciObj.levels || [];
     const cards = sciObj.cards || [];
-    const playerSubjData = isSci4
-      ? (p.science_4 || { passedLevels: [], highScores: {}, seenCards: [] })
-      : isSci3
-      ? (p.science_3 || { passedLevels: [], highScores: {}, seenCards: [] })
-      : p.science;
+    const playerSubjData =
+      isSoc4 ? (p.social_4 || { passedLevels: [], highScores: {}, seenCards: [] }) :
+      isSoc3 ? (p.social_3 || { passedLevels: [], highScores: {}, seenCards: [] }) :
+      isSci4 ? (p.science_4 || { passedLevels: [], highScores: {}, seenCards: [] }) :
+      isSci3 ? (p.science_3 || { passedLevels: [], highScores: {}, seenCards: [] }) :
+      p.science;
     const passedCount = (playerSubjData.passedLevels || []).length;
 
-    const groupOrder = isSci4
+    const groupOrder = isSoc4
+      ? [
+          "主題1：漢人傳統節慶（上半年）",
+          "主題2：漢人傳統節慶（下半年）",
+          "主題3：原住民族傳統祭典",
+          "主題4：地方特色節慶活動",
+          "主題5：外來文化與新住民節慶",
+          "主題6：現代生活節日與行事曆"
+        ]
+      : isSoc3
+      ? [
+          "主題1：自然景觀與人文景觀",
+          "主題2：景觀的變遷與活化再生",
+          "主題3：景觀功能與先民智慧",
+          "主題4：調查探索與守護家鄉"
+        ]
+      : isSci4
       ? [
           "活動1：認識電路與開關",
           "活動2：良導體與不良導體",
@@ -879,16 +942,35 @@
       })
       .join("");
 
-    const secCls = isSci4 ? "sci4-sec" : (isSci3 ? "sci3-sec" : "sci-sec");
-    const badgeCls = isSci4 ? "sci4" : (isSci3 ? "sci3" : "sci");
-    const btnCls = isSci4 ? "sci4-btn" : (isSci3 ? "sci3-btn" : "sci-btn");
-    const secBadgeText = isSci4 ? "四年級上學期・四上第4課" : (isSci3 ? "四年級上學期・四上第3課" : "四年級上學期・四上1~2課");
-    const secHeadingText = isSci4
-      ? "⚡ 四上 第4課奇妙的電路（通路開關、導體、串並聯與用電安全）"
-      : isSci3
-      ? "🔬 四上 第3課有趣的聲光現象（聲音振動傳播 ＆ 光的行進與反射）"
-      : "🌿 四上1~2課（地表環境與岩石沙土 ＆ 水生生物與環境）";
-    const shortName = isSci4 ? "四上第4課" : (isSci3 ? "四上第3課" : "四上1~2課");
+    const secCls = isSoc4 ? "soc4-sec" : (isSoc3 ? "soc3-sec" : (isSci4 ? "sci4-sec" : (isSci3 ? "sci3-sec" : "sci-sec")));
+    const badgeCls = isSoc4 ? "soc4" : (isSoc3 ? "soc3" : (isSci4 ? "sci4" : (isSci3 ? "sci3" : "sci")));
+    const btnCls = isSoc4 ? "soc4-btn" : (isSoc3 ? "soc3-btn" : (isSci4 ? "sci4-btn" : (isSci3 ? "sci3-btn" : "sci-btn")));
+    const secBadgeText =
+      isSoc4 ? "南一社會 四上・第4課" :
+      isSoc3 ? "南一社會 四上・第3課" :
+      isSci4 ? "四年級上學期・四上第4課" :
+      isSci3 ? "四年級上學期・四上第3課" :
+      "四年級上學期・四上1~2課";
+    const secHeadingText =
+      isSoc4 ? "🏮 四上 社會第4課：家鄉的節慶與節日（傳統、原民、地方、外來與現代節日）" :
+      isSoc3 ? "🏞️ 四上 社會第3課：家鄉的景觀（自然人文、變遷活化、踏查與守護）" :
+      isSci4 ? "⚡ 四上 第4課奇妙的電路（通路開關、導體、串並聯與用電安全）" :
+      isSci3 ? "🔬 四上 第3課有趣的聲光現象（聲音振動傳播 ＆ 光的行進與反射）" :
+      "🌿 四上1~2課（地表環境與岩石沙土 ＆ 水生生物與環境）";
+    const shortName =
+      isSoc4 ? "社會第4課" :
+      isSoc3 ? "社會第3課" :
+      isSci4 ? "四上第4課" :
+      isSci3 ? "四上第3課" :
+      "四上1~2課";
+    const studyBtnIcon = isSoc4 ? "🏮" : (isSoc3 ? "🗺️" : "🔬");
+    const studyCatalogTitle = isSocial
+      ? `${studyBtnIcon} ${shortName} 社會重點圖鑑目錄（點擊主題直接複習）`
+      : `🔬 ${shortName} 實驗與重點圖鑑目錄（點擊小節直接閱讀）`;
+    const emptyLvMsg = isSocial ? "沒有符合搜尋條件的社會關卡。" : "沒有符合搜尋條件的自然關卡。";
+    const emptyCardMsg = isSocial
+      ? `沒有符合「${esc(state.searchQuery)}」的社會重點卡。`
+      : `沒有符合「${esc(state.searchQuery)}」的自然知識卡。`;
 
     return `
       <section class="subject-section ${secCls}">
@@ -900,25 +982,25 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             ${passedCount >= levels.length ? `<button type="button" class="pill-btn warn-btn" data-open-cert="${subj}">🏆 領取${shortName}榮譽證書</button>` : ""}
             <button type="button" class="pill-btn ${btnCls}" data-open-study="${subj}" data-group="all">
-              🔬 展開${shortName}圖鑑 (${cards.length})
+              ${studyBtnIcon} 展開${shortName}圖鑑 (${cards.length})
             </button>
           </div>
         </div>
 
         <div class="sub-block-title">
           <span>🎯 ${shortName} 闖關測驗（已過關 ${passedCount} / ${levels.length} 關）</span>
-          <small>含單選題與 ☑️ 多重勾選題（不提示應選數量，考驗真功夫！）</small>
+          <small>含選擇題、是非題、看圖題與 ☑️ 多重勾選題（每次隨機 10 題，答對 8 題過關！）</small>
         </div>
         <div class="levels-grid">
-          ${levelCardsHtml || `<p style="color:var(--text-soft)">沒有符合搜尋條件的自然關卡。</p>`}
+          ${levelCardsHtml || `<p style="color:var(--text-soft)">${emptyLvMsg}</p>`}
         </div>
 
         <div class="sub-block-title">
-          <span>🔬 ${shortName} 實驗與重點圖鑑目錄（點擊小節直接閱讀）</span>
+          <span>${studyCatalogTitle}</span>
           <small>已讀 ${(playerSubjData.seenCards || []).length} / ${cards.length} 張</small>
         </div>
         <div class="chapter-list">
-          ${chapterRowsHtml || `<p style="color:var(--text-soft)">沒有符合「${esc(state.searchQuery)}」的自然知識卡。</p>`}
+          ${chapterRowsHtml || `<p style="color:var(--text-soft)">${emptyCardMsg}</p>`}
         </div>
       </section>
     `;
@@ -948,6 +1030,8 @@
       science: "四上1~2課 自然重點圖鑑",
       science_3: "四上 第3課有趣的聲光現象 重點圖鑑",
       science_4: "四上 第4課奇妙的電路 重點圖鑑",
+      social_3: "四上 社會第3課家鄉的景觀 重點圖鑑",
+      social_4: "四上 社會第4課家鄉的節慶與節日 重點圖鑑",
       english: "英文文法筆記"
     };
     p.lastActivity = {
@@ -1294,8 +1378,34 @@
     } else {
       const isSci3 = state.studySubj === "science_3";
       const isSci4 = state.studySubj === "science_4";
-      const cards = isSci4 ? (SCI_DATA_4.cards || []) : (isSci3 ? (SCI_DATA_3.cards || []) : (SCI_DATA.cards || []));
-      const groupList = isSci4
+      const isSoc3 = state.studySubj === "social_3";
+      const isSoc4 = state.studySubj === "social_4";
+      const isSocial = isSoc3 || isSoc4;
+      const cards =
+        isSoc4 ? (SOC_DATA_4.cards || []) :
+        isSoc3 ? (SOC_DATA_3.cards || []) :
+        isSci4 ? (SCI_DATA_4.cards || []) :
+        isSci3 ? (SCI_DATA_3.cards || []) :
+        (SCI_DATA.cards || []);
+      const groupList = isSoc4
+        ? [
+            "all",
+            "主題1：漢人傳統節慶（上半年）",
+            "主題2：漢人傳統節慶（下半年）",
+            "主題3：原住民族傳統祭典",
+            "主題4：地方特色節慶活動",
+            "主題5：外來文化與新住民節慶",
+            "主題6：現代生活節日與行事曆"
+          ]
+        : isSoc3
+        ? [
+            "all",
+            "主題1：自然景觀與人文景觀",
+            "主題2：景觀的變遷與活化再生",
+            "主題3：景觀功能與先民智慧",
+            "主題4：調查探索與守護家鄉"
+          ]
+        : isSci4
         ? [
             "all",
             "活動1：認識電路與開關",
@@ -1325,18 +1435,42 @@
       const filtered = cards.filter(
         (c) => state.studyGroup === "all" || c.activityTitle === state.studyGroup
       );
+      const studyTitle =
+        isSoc4 ? "🏮 四上 社會第4課：家鄉的節慶與節日 重點圖鑑" :
+        isSoc3 ? "🏞️ 四上 社會第3課：家鄉的景觀 重點圖鑑" :
+        isSci4 ? "⚡ 四上 第4課奇妙的電路 重點圖鑑" :
+        isSci3 ? "🔬 四上 第3課有趣的聲光現象 重點圖鑑" :
+        "🌿 四上1~2課 自然重點圖鑑（地表岩石＆水生生物）";
+      const studyBtnCls =
+        isSoc4 ? "soc4-btn" :
+        isSoc3 ? "soc3-btn" :
+        isSci4 ? "sci4-btn" :
+        isSci3 ? "sci3-btn" :
+        "sci-btn";
+      const studyShort =
+        isSoc4 ? "社會第4課" :
+        isSoc3 ? "社會第3課" :
+        isSci4 ? "第4課" :
+        isSci3 ? "第3課" :
+        "四上1~2課";
+      const studyBadgeCls =
+        isSoc4 ? "soc4" :
+        isSoc3 ? "soc3" :
+        isSci4 ? "sci4" :
+        isSci3 ? "sci3" :
+        "sci";
 
       container.innerHTML = `
         <div class="view-header">
           <button type="button" class="pill-btn" id="study-back-btn">← 返回首頁目錄</button>
-          <h2 style="margin:0">${isSci4 ? "⚡ 四上 第4課奇妙的電路 重點圖鑑" : (isSci3 ? "🔬 四上 第3課有趣的聲光現象 重點圖鑑" : "🌿 四上1~2課 自然重點圖鑑（地表岩石＆水生生物）")}</h2>
-          <button type="button" class="pill-btn ${isSci4 ? "sci4-btn" : (isSci3 ? "sci3-btn" : "sci-btn")}" id="study-go-quiz-btn">🎯 前往${isSci4 ? "第4課" : (isSci3 ? "第3課" : "四上1~2課")}闖關</button>
+          <h2 style="margin:0">${studyTitle}</h2>
+          <button type="button" class="pill-btn ${studyBtnCls}" id="study-go-quiz-btn">🎯 前往${studyShort}闖關</button>
         </div>
 
         <div class="study-filter-pills">
           ${groupList
             .map((g) => {
-              const label = g === "all" ? `全部單元 (${cards.length})` : isSci4 ? `第4課・${g}` : isSci3 ? `第3課・${g}` : (g.startsWith("活動") ? `第二課・${g}` : g);
+              const label = g === "all" ? `全部單元 (${cards.length})` : isSocial ? g : isSci4 ? `第4課・${g}` : isSci3 ? `第3課・${g}` : (g.startsWith("活動") ? `第二課・${g}` : g);
               return `
                 <button type="button" class="tab-btn ${state.studyGroup === g ? "active" : ""}" data-subj="${state.studySubj}" data-study-grp="${esc(g)}">
                   ${esc(label)}
@@ -1350,28 +1484,33 @@
           ${filtered
             .map((c) => {
               const isFocus = String(c.id) === String(state.studyFocusId);
-              const pSubjCards = (isSci4 ? p.science_4 : (isSci3 ? p.science_3 : p.science)) || { seenCards: [] };
+              const pSubjCards =
+                (isSoc4 ? p.social_4 :
+                 isSoc3 ? p.social_3 :
+                 isSci4 ? p.science_4 :
+                 isSci3 ? p.science_3 :
+                 p.science) || { seenCards: [] };
               const seen = (pSubjCards.seenCards || []).includes(String(c.id));
               return `
                 <article class="study-card ${isFocus ? "highlight-focus" : ""}" id="study-card-${esc(c.id)}" data-card-id="${esc(c.id)}">
                   <div class="study-card-top">
-                    <span class="sec-badge ${isSci4 ? "sci4" : (isSci3 ? "sci3" : "sci")}">${esc(c.activityTitle)}・${esc(c.tag || "核心概念")}</span>
+                    <span class="sec-badge ${studyBadgeCls}">${esc(c.activityTitle)}・${esc(c.tag || "核心概念")}</span>
                     <span style="font-size:0.8rem;color:${seen ? "var(--ok)" : "var(--text-soft)"};font-weight:700">
                       ${seen ? "✓ 已閱讀" : "點擊標記已讀"}
                     </span>
                   </div>
                   <h3>${esc(c.title)}</h3>
                   <div class="study-box">
-                    <b>🔬 觀察與實驗探究</b>
+                    <b>${isSocial ? "🧭 生活聯想與延伸" : "🔬 觀察與實驗探究"}</b>
                     ${esc(c.experiment)}
                   </div>
                   <div class="study-box">
-                    <b>💡 核心科學概念</b>
+                    <b>${isSocial ? "📖 社會核心知識" : "💡 核心科學概念"}</b>
                     ${esc(c.summary)}
                   </div>
                   ${
                     c.tip
-                      ? `<div class="study-tip"><b>⚠️ 必考重點與常見陷阱：</b>${esc(c.tip)}</div>`
+                      ? `<div class="study-tip"><b>⚠️ 必考重點與記憶口訣：</b>${esc(c.tip)}</div>`
                       : ""
                   }
                 </article>
@@ -1474,6 +1613,8 @@
     if (subj === "idiom") return IDIOM_DATA_1_6.levels || [];
     if (subj === "science_3") return SCI_DATA_3.levels || [];
     if (subj === "science_4") return SCI_DATA_4.levels || [];
+    if (subj === "social_3") return SOC_DATA_3.levels || [];
+    if (subj === "social_4") return SOC_DATA_4.levels || [];
     if (subj === "english") return ENG_DATA.levels || [];
     return SCI_DATA.levels || [];
   }
@@ -1520,6 +1661,10 @@
         ? "四上自然第3課"
         : subj === "science_4"
         ? "四上自然第4課"
+        : subj === "social_3"
+        ? "四上社會第3課"
+        : subj === "social_4"
+        ? "四上社會第4課"
         : "四上自然(1~2課)";
       p.lastActivity = {
         type: "quiz",
@@ -1553,7 +1698,15 @@
     const isMulti = !!(curQ.isMulti || curQ.type === "multi");
     const optLabels = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
-    let unitTag = qz.subj === "english" ? "英文・文法專題" : (qz.subj === "science_4" ? "四上第4課：奇妙的電路" : (qz.subj === "science_3" ? "四上第3課：有趣的聲光現象" : (qz.subj === "science" ? "四上1~2課" : (qz.subj === "idiom_7_12" ? "四上國語成語（7～12課）" : "四上國語成語（1～6課）"))));
+    let unitTag =
+      qz.subj === "english" ? "英文・文法專題" :
+      qz.subj === "social_4" ? "四上社會第4課：家鄉的節慶與節日" :
+      qz.subj === "social_3" ? "四上社會第3課：家鄉的景觀" :
+      qz.subj === "science_4" ? "四上第4課：奇妙的電路" :
+      qz.subj === "science_3" ? "四上第3課：有趣的聲光現象" :
+      qz.subj === "science" ? "四上1~2課" :
+      qz.subj === "idiom_7_12" ? "四上國語成語（7～12課）" :
+      "四上國語成語（1～6課）";
     if (qz.subj === "english") {
       const ec = findEngCard(curQ);
       if (ec && ec.subUnit) unitTag = "英文文法・" + ec.subUnit;
@@ -1563,7 +1716,13 @@
     } else {
       const sc = findSciCard(curQ, qz.subj);
       if (sc && sc.activityTitle) {
-        unitTag = (qz.subj === "science_4" ? "第4課・" : (qz.subj === "science_3" ? "第3課・" : "四上1~2課・")) + sc.activityTitle;
+        const prefix =
+          qz.subj === "social_4" ? "社會第4課・" :
+          qz.subj === "social_3" ? "社會第3課・" :
+          qz.subj === "science_4" ? "第4課・" :
+          qz.subj === "science_3" ? "第3課・" :
+          "四上1~2課・";
+        unitTag = prefix + sc.activityTitle;
       }
     }
 
@@ -1611,7 +1770,15 @@
       feedbackHtml = buildFeedbackHtml(qz.subj, curQ, qz.lastIsCorrect, qz.index + 1 === total);
     }
 
-    const badgeCls = qz.subj === "english" ? "eng" : (qz.subj === "idiom_7_12" ? "idiom2" : (qz.subj === "idiom" ? "idiom" : (qz.subj === "science_4" ? "sci4" : (qz.subj === "science_3" ? "sci3" : "sci"))));
+    const badgeCls =
+      qz.subj === "english" ? "eng" :
+      qz.subj === "idiom_7_12" ? "idiom2" :
+      qz.subj === "idiom" ? "idiom" :
+      qz.subj === "social_4" ? "soc4" :
+      qz.subj === "social_3" ? "soc3" :
+      qz.subj === "science_4" ? "sci4" :
+      qz.subj === "science_3" ? "sci3" :
+      "sci";
 
     container.innerHTML = `
       <div class="quiz-container">
@@ -1939,6 +2106,10 @@
       ? "sci3-btn"
       : qz.subj === "science_4"
       ? "sci4-btn"
+      : qz.subj === "social_3"
+      ? "soc3-btn"
+      : qz.subj === "social_4"
+      ? "soc4-btn"
       : "sci-btn";
 
     container.innerHTML = `
@@ -1995,6 +2166,8 @@
     const sciMistakes = Object.entries(p.science.mistakes).map(([k, v]) => Object.assign({ key: k }, v));
     const sci3Mistakes = Object.entries((p.science_3 && p.science_3.mistakes) || {}).map(([k, v]) => Object.assign({ key: k }, v));
     const sci4Mistakes = Object.entries((p.science_4 && p.science_4.mistakes) || {}).map(([k, v]) => Object.assign({ key: k }, v));
+    const soc3Mistakes = Object.entries((p.social_3 && p.social_3.mistakes) || {}).map(([k, v]) => Object.assign({ key: k }, v));
+    const soc4Mistakes = Object.entries((p.social_4 && p.social_4.mistakes) || {}).map(([k, v]) => Object.assign({ key: k }, v));
     const engMistakes = Object.entries((p.english && p.english.mistakes) || {}).map(([k, v]) => Object.assign({ key: k }, v));
 
     let combined = [];
@@ -2003,6 +2176,8 @@
     if (state.mistakeSubj === "all" || state.mistakeSubj === "science") combined = combined.concat(sciMistakes);
     if (state.mistakeSubj === "all" || state.mistakeSubj === "science_3") combined = combined.concat(sci3Mistakes);
     if (state.mistakeSubj === "all" || state.mistakeSubj === "science_4") combined = combined.concat(sci4Mistakes);
+    if (state.mistakeSubj === "all" || state.mistakeSubj === "social_3") combined = combined.concat(soc3Mistakes);
+    if (state.mistakeSubj === "all" || state.mistakeSubj === "social_4") combined = combined.concat(soc4Mistakes);
     if (state.mistakeSubj === "all" || state.mistakeSubj === "english") combined = combined.concat(engMistakes);
 
     if (state.mistakeFrequentOnly) {
@@ -2010,7 +2185,7 @@
     }
     combined.sort((a, b) => (b.wrongCount || 1) - (a.wrongCount || 1));
 
-    const totalAll = idiom1Mistakes.length + idiom2Mistakes.length + sciMistakes.length + sci3Mistakes.length + sci4Mistakes.length + engMistakes.length;
+    const totalAll = idiom1Mistakes.length + idiom2Mistakes.length + sciMistakes.length + sci3Mistakes.length + sci4Mistakes.length + soc3Mistakes.length + soc4Mistakes.length + engMistakes.length;
 
     container.innerHTML = `
       <div class="view-header">
@@ -2045,6 +2220,12 @@
           <button type="button" class="tab-btn ${state.mistakeSubj === "science_4" ? "active" : ""}" data-subj="science_4" data-m-subj="science_4">
             ⚡ 四上第4課 (${sci4Mistakes.length})
           </button>
+          <button type="button" class="tab-btn ${state.mistakeSubj === "social_3" ? "active" : ""}" data-subj="social_3" data-m-subj="social_3">
+            🏞️ 社會第3課 (${soc3Mistakes.length})
+          </button>
+          <button type="button" class="tab-btn ${state.mistakeSubj === "social_4" ? "active" : ""}" data-subj="social_4" data-m-subj="social_4">
+            🏮 社會第4課 (${soc4Mistakes.length})
+          </button>
           <button type="button" class="tab-btn ${state.mistakeSubj === "english" ? "active" : ""}" data-subj="english" data-m-subj="english">
             🔤 英文文法 (${engMistakes.length})
           </button>
@@ -2077,6 +2258,10 @@
                 ? "🔬 四上第3課"
                 : m.subj === "science_4"
                 ? "⚡ 四上第4課"
+                : m.subj === "social_3"
+                ? "🏞️ 社會第3課"
+                : m.subj === "social_4"
+                ? "🏮 社會第4課"
                 : m.subj === "english"
                 ? "🔤 英文文法"
                 : "🌿 四上1~2課";
@@ -2088,14 +2273,19 @@
                 ? "sci3"
                 : m.subj === "science_4"
                 ? "sci4"
+                : m.subj === "social_3"
+                ? "soc3"
+                : m.subj === "social_4"
+                ? "soc4"
                 : m.subj === "english"
                 ? "eng"
                 : "sci";
               let cardNoteHtml = "";
-              if (m.subj === "science" || m.subj === "science_3" || m.subj === "science_4") {
+              if (m.subj === "science" || m.subj === "science_3" || m.subj === "science_4" || m.subj === "social_3" || m.subj === "social_4") {
                 const sc = findSciCard(q, m.subj);
                 if (sc) {
-                  cardNoteHtml = `<div class="study-box"><b>🔬 觀念卡【${esc(sc.title)}】（${esc(sc.activityTitle || "")}）</b>${esc(sc.summary)}</div>`;
+                  const icon = (m.subj === "social_3" || m.subj === "social_4") ? "📖" : "🔬";
+                  cardNoteHtml = `<div class="study-box"><b>${icon} 重點卡【${esc(sc.title)}】（${esc(sc.activityTitle || "")}）</b>${esc(sc.summary)}</div>`;
                 }
               } else if (m.subj === "idiom" || m.subj === "idiom_7_12") {
                 const ic = findIdiomCard(q, m.subj);
@@ -2196,12 +2386,18 @@
     const isIdiom2 = state.certSubj === "idiom_7_12";
     const isSci3 = state.certSubj === "science_3";
     const isSci4 = state.certSubj === "science_4";
+    const isSoc3 = state.certSubj === "social_3";
+    const isSoc4 = state.certSubj === "social_4";
     const isEng = state.certSubj === "english";
     const today = new Date().toLocaleDateString("zh-TW");
     const certSubjectName = isIdiom2
       ? "【國語成語大挑戰（第 7～12 課）】"
       : isIdiom1
       ? "【國語成語大挑戰（第 1～6 課）】"
+      : isSoc4
+      ? "【社會探究大挑戰（南一第 4 課：家鄉的節慶與節日）】"
+      : isSoc3
+      ? "【社會探究大挑戰（南一第 3 課：家鄉的景觀）】"
       : isSci4
       ? "【自然科學探究大挑戰（第 4 課：奇妙的電路）】"
       : isSci3
@@ -2214,6 +2410,10 @@
       ? "第 7～12 課 36 個成語與 5 大關卡"
       : isIdiom1
       ? "第 1～6 課 36 個成語與 5 大關卡"
+      : isSoc4
+      ? "南一社會第 4 課傳統節慶、原民祭典、地方特色、外來文化與現代節日 6 大關卡"
+      : isSoc3
+      ? "南一社會第 3 課自然與人文景觀、變遷活化、踏查與守護 5 大關卡"
       : isSci4
       ? "第 4 課通路開關、良導體、串並聯、小馬達與用電安全 5 大關卡"
       : isSci3
@@ -2278,6 +2478,8 @@
                 (pd.science ? pd.science.passedLevels.length : 0) +
                 (pd.science_3 ? pd.science_3.passedLevels.length : 0) +
                 (pd.science_4 ? pd.science_4.passedLevels.length : 0) +
+                (pd.social_3 ? pd.social_3.passedLevels.length : 0) +
+                (pd.social_4 ? pd.social_4.passedLevels.length : 0) +
                 (pd.english ? pd.english.passedLevels.length : 0);
               const mCnt =
                 (pd.idiom ? Object.keys(pd.idiom.mistakes).length : 0) +
@@ -2285,6 +2487,8 @@
                 (pd.science ? Object.keys(pd.science.mistakes).length : 0) +
                 (pd.science_3 ? Object.keys(pd.science_3.mistakes).length : 0) +
                 (pd.science_4 ? Object.keys(pd.science_4.mistakes).length : 0) +
+                (pd.social_3 ? Object.keys(pd.social_3.mistakes).length : 0) +
+                (pd.social_4 ? Object.keys(pd.social_4.mistakes).length : 0) +
                 (pd.english ? Object.keys(pd.english.mistakes).length : 0);
               const isCur = n === store.currentPlayer;
               return `
@@ -2378,9 +2582,9 @@
     initTheme();
     const defaultSubj = document.body.getAttribute("data-default-subj");
     const urlSubj = new URLSearchParams(window.location.search).get("subj");
-    if (["idiom", "idiom_7_12", "science", "science_3", "science_4", "english"].includes(urlSubj)) {
+    if (["idiom", "idiom_7_12", "science", "science_3", "science_4", "social_3", "social_4", "english"].includes(urlSubj)) {
       state.subjFilter = urlSubj;
-    } else if (["idiom", "idiom_7_12", "science", "science_3", "science_4", "english"].includes(defaultSubj)) {
+    } else if (["idiom", "idiom_7_12", "science", "science_3", "science_4", "social_3", "social_4", "english"].includes(defaultSubj)) {
       state.subjFilter = defaultSubj;
     }
     render();

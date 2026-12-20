@@ -43,6 +43,16 @@
   --sci4-soft: #fffbeb;
   --sci4-border: #fde68a;
 
+  /* 四上社會第3課：家鄉的景觀（湖水翠青色系） */
+  --soc3: #0d9488;
+  --soc3-soft: #f0fdfa;
+  --soc3-border: #99f6e4;
+
+  /* 四上社會第4課：家鄉的節慶與節日（節慶緋紅色系） */
+  --soc4: #e11d48;
+  --soc4-soft: #fff1f2;
+  --soc4-border: #fecdd3;
+
   /* 四上英文文法：活力暖橘色系 */
   --eng: #ea580c;
   --eng-soft: #fff7ed;
@@ -105,6 +115,14 @@
   --sci4: #fbbf24;
   --sci4-soft: rgba(217, 119, 6, 0.16);
   --sci4-border: rgba(251, 191, 36, 0.38);
+
+  --soc3: #2dd4bf;
+  --soc3-soft: rgba(13, 148, 136, 0.16);
+  --soc3-border: rgba(45, 212, 191, 0.38);
+
+  --soc4: #fb7185;
+  --soc4-soft: rgba(225, 29, 72, 0.16);
+  --soc4-border: rgba(251, 113, 133, 0.38);
 
   --eng: #fb923c;
   --eng-soft: rgba(234, 88, 12, 0.16);
@@ -1243,6 +1261,60 @@ body {
 
 .sci4-sec .level-foot {
   color: var(--sci4);
+}
+
+/* 四上社會第3課：家鄉的景觀 (湖水翠青色系) */
+.pill-btn.soc3-btn {
+  background: var(--soc3-soft);
+  color: var(--soc3);
+  border-color: var(--soc3-border);
+}
+
+.tab-btn.active[data-subj="social_3"] {
+  background: var(--soc3);
+  border-color: var(--soc3);
+  color: #ffffff;
+}
+
+.subject-section.soc3-sec {
+  border-top: 4px solid var(--soc3);
+}
+
+.sec-badge.soc3 {
+  background: var(--soc3-soft);
+  color: var(--soc3);
+  border: 1px solid var(--soc3-border);
+}
+
+.soc3-sec .level-foot {
+  color: var(--soc3);
+}
+
+/* 四上社會第4課：家鄉的節慶與節日 (節慶緋紅色系) */
+.pill-btn.soc4-btn {
+  background: var(--soc4-soft);
+  color: var(--soc4);
+  border-color: var(--soc4-border);
+}
+
+.tab-btn.active[data-subj="social_4"] {
+  background: var(--soc4);
+  border-color: var(--soc4);
+  color: #ffffff;
+}
+
+.subject-section.soc4-sec {
+  border-top: 4px solid var(--soc4);
+}
+
+.sec-badge.soc4 {
+  background: var(--soc4-soft);
+  color: var(--soc4);
+  border: 1px solid var(--soc4-border);
+}
+
+.soc4-sec .level-foot {
+  color: var(--soc4);
 }
 
 /* 題目附圖與錯題本圖片顯示（白底圓角確保深色模式下線條圖依然清晰） */
