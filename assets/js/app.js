@@ -40,6 +40,7 @@
     studyEngTab: "mindmap", // 'mindmap' | 'cards'
     mistakeSubj: "all",
     mistakeFrequentOnly: false,
+    historySubj: "all",
     certSubj: "idiom",
     quiz: null           // 當前測驗狀態
   };
@@ -331,6 +332,19 @@
     return subj + "::" + String(q.id || q.prompt).trim();
   }
 
+  function getTotalHistoryCount() {
+    const p = curPlayer();
+    const subjs = ["idiom", "idiom_7_12", "science", "science_3", "science_4", "social_3", "social_4", "english"];
+    let cnt = 0;
+    subjs.forEach((s) => {
+      const lh = (p[s] && p[s].levelHistory) || {};
+      Object.keys(lh).forEach((lv) => {
+        if (Array.isArray(lh[lv])) cnt += lh[lv].length;
+      });
+    });
+    return cnt;
+  }
+
   function getTotalMistakeCount() {
     const p = curPlayer();
     return (
@@ -411,6 +425,7 @@
     if (!el) return;
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
     const mistakeCount = getTotalMistakeCount();
+    const historyCount = getTotalHistoryCount();
 
     el.innerHTML = `
       <header class="topbar-wrap">
@@ -423,6 +438,9 @@
           <div class="topbar-actions">
             <button type="button" class="pill-btn" id="nav-player-btn" title="切換或新增挑戰者">
               👤 挑戰者：<b>${esc(store.currentPlayer)}</b> ▾
+            </button>
+            <button type="button" class="pill-btn ${state.view === "history" ? "primary" : ""}" id="nav-history-btn" title="快速檢視所有關卡歷史答題紀錄">
+              📊 歷史紀錄 (${historyCount})
             </button>
             <button type="button" class="pill-btn ${mistakeCount > 0 ? "warn-btn" : ""}" id="nav-mistakes-btn" title="檢視錯題溫習本">
               📝 錯題本 ${mistakeCount > 0 ? `<span class="badge-count">${mistakeCount}</span>` : `(0)`}
@@ -441,6 +459,11 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
     document.getElementById("nav-player-btn").onclick = () => openPlayerModal();
+    document.getElementById("nav-history-btn").onclick = () => {
+      state.view = "history";
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
     document.getElementById("nav-mistakes-btn").onclick = () => {
       state.view = "mistakes";
       render();
@@ -2715,6 +2738,163 @@
     };
   }
 
+  /* ---------- 歷史答題紀錄視圖 (#view-history) ---------- */
+  function renderHistory(container) {
+    const p = curPlayer();
+    const subjMeta = [
+      { key: "idiom", label: "📕 成語 1~6 課", badge: "idiom" },
+      { key: "idiom_7_12", label: "📘 成語 7~12 課", badge: "idiom2" },
+      { key: "science", label: "🌿 四上1~2課", badge: "sci" },
+      { key: "science_3", label: "🔬 自然第3課", badge: "sci3" },
+      { key: "science_4", label: "⚡ 自然第4課", badge: "sci4" },
+      { key: "social_3", label: "🏞️ 社會第3課", badge: "soc3" },
+      { key: "social_4", label: "🏮 社會第4課", badge: "soc4" },
+      { key: "english", label: "🔤 英文文法", badge: "eng" }
+    ];
+
+    const allRecords = [];
+    const countBySubj = {};
+    subjMeta.forEach((m) => {
+      countBySubj[m.key] = 0;
+      const lh = (p[m.key] && p[m.key].levelHistory) || {};
+      const lvList = getSubjLevels(m.key);
+      Object.keys(lh).forEach((lvKey) => {
+        const lvNum = parseInt(lvKey, 10) || 1;
+        const lvObj = lvList.find((x) => x.level === lvNum);
+        const lvName = lvObj ? lvObj.name : `Level ${lvNum}`;
+        const arr = Array.isArray(lh[lvKey]) ? lh[lvKey] : [];
+        arr.forEach((rec, idx) => {
+          countBySubj[m.key]++;
+          allRecords.push({
+            subj: m.key,
+            subjLabel: m.label,
+            badge: m.badge,
+            level: lvNum,
+            levelName: lvName,
+            attemptNo: idx + 1,
+            score: rec.score,
+            correctCount: rec.correctCount,
+            total: rec.total,
+            forced: !!rec.forced,
+            ts: rec.ts || 0
+          });
+        });
+      });
+    });
+
+    allRecords.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const filtered = state.historySubj === "all"
+      ? allRecords
+      : allRecords.filter((r) => r.subj === state.historySubj);
+
+    const scored = filtered.filter((r) => !r.forced && typeof r.score === "number");
+    const avgScore = scored.length
+      ? Math.round(scored.reduce((s, r) => s + r.score, 0) / scored.length)
+      : null;
+    const passCount = scored.filter((r) => r.score >= 80).length;
+    const passRate = scored.length ? Math.round((passCount / scored.length) * 100) : null;
+
+    container.innerHTML = `
+      <div class="view-header">
+        <button type="button" class="pill-btn" id="history-back-btn">← 返回首頁目錄</button>
+        <h2 style="margin:0">📊 ${esc(store.currentPlayer)} 的歷史答題紀錄</h2>
+        <div style="font-size:0.86rem;color:var(--text-soft);font-weight:700">
+          共 ${filtered.length} 次作答紀錄
+        </div>
+      </div>
+
+      <div class="hist-summary-bar">
+        <div class="stat-chip">
+          <small>📝 測驗總次數</small>
+          <b>${filtered.length} 次</b>
+        </div>
+        <div class="stat-chip">
+          <small>📈 平均分數（不含強制）</small>
+          <b>${avgScore != null ? `${avgScore} 分` : "尚無紀錄"}</b>
+        </div>
+        <div class="stat-chip">
+          <small>🏆 過關率（≥80分）</small>
+          <b>${passRate != null ? `${passRate}% (${passCount}/${scored.length})` : "尚無紀錄"}</b>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="subject-tabs">
+          <button type="button" class="tab-btn ${state.historySubj === "all" ? "active" : ""}" data-h-subj="all">
+            ✨ 全部科目 (${allRecords.length})
+          </button>
+          ${subjMeta
+            .map((m) => `
+              <button type="button" class="tab-btn ${state.historySubj === m.key ? "active" : ""}" data-subj="${m.key}" data-h-subj="${m.key}">
+                ${m.label} (${countBySubj[m.key]})
+              </button>
+            `)
+            .join("")}
+        </div>
+      </div>
+
+      ${
+        filtered.length === 0
+          ? `
+        <div class="subject-section" style="text-align:center;padding:48px 20px">
+          <div style="font-size:3rem;margin-bottom:8px">📊</div>
+          <h3>目前還沒有歷史答題紀錄！</h3>
+          <p style="color:var(--text-soft)">完成任一關卡測驗後，每次分數與時間都會自動記錄在這裡方便追蹤進步喔！</p>
+        </div>
+      `
+          : `
+        <div class="hist-records-list">
+          ${filtered
+            .map((r) => {
+              const scoreBadge = r.forced
+                ? `<span class="hist-chip forced">⚡ 強制過關（不計分）</span>`
+                : `<span class="hist-chip ${r.score >= 80 ? "ok" : "low"}">${r.score} 分（${r.correctCount}/${r.total} 題）</span>`;
+              return `
+                <div class="hist-record-card">
+                  <div class="hist-record-main">
+                    <div class="hist-record-top">
+                      <span class="sec-badge ${r.badge}">${esc(r.subjLabel)}</span>
+                      <span class="hist-record-attempt">本關第 ${r.attemptNo} 次</span>
+                      <span class="hist-record-date">🕒 ${esc(formatHistoryDate(r.ts))}</span>
+                    </div>
+                    <div class="hist-record-title">${esc(r.levelName)}</div>
+                  </div>
+                  <div class="hist-record-right">
+                    ${scoreBadge}
+                    <button type="button" class="pill-btn" data-hist-retry="1" data-subj="${esc(r.subj)}" data-level="${r.level}">
+                      🔄 再練這關
+                    </button>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `
+      }
+    `;
+
+    document.getElementById("history-back-btn").onclick = () => {
+      state.view = "home";
+      render();
+    };
+
+    container.querySelectorAll("[data-h-subj]").forEach((btn) => {
+      btn.onclick = () => {
+        state.historySubj = btn.getAttribute("data-h-subj");
+        renderHistory(container);
+      };
+    });
+
+    container.querySelectorAll("[data-hist-retry]").forEach((btn) => {
+      btn.onclick = () => {
+        const s = btn.getAttribute("data-subj");
+        const lv = parseInt(btn.getAttribute("data-level"), 10) || 1;
+        startQuiz(s, lv);
+      };
+    });
+  }
+
   /* ---------- 主渲染入口 ---------- */
   function render() {
     renderTopbar();
@@ -2724,6 +2904,7 @@
     else if (state.view === "study") renderStudy(main);
     else if (state.view === "quiz") renderQuiz(main);
     else if (state.view === "mistakes") renderMistakes(main);
+    else if (state.view === "history") renderHistory(main);
     else if (state.view === "cert") renderCert(main);
   }
 
