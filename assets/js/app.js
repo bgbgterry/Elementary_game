@@ -51,6 +51,7 @@
       idiom: {
         passedLevels: [],
         highScores: {},
+        levelHistory: {},
         seenCards: [],
         mastery: {},   // qKey -> 答對次數
         mistakes: {}   // qKey -> { q, subj:'idiom', level, wrongCount, lastWrong }
@@ -58,6 +59,7 @@
       idiom_7_12: {
         passedLevels: [],
         highScores: {},
+        levelHistory: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -65,6 +67,7 @@
       science: {
         passedLevels: [],
         highScores: {},
+        levelHistory: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -72,6 +75,7 @@
       science_3: {
         passedLevels: [],
         highScores: {},
+        levelHistory: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -79,6 +83,7 @@
       science_4: {
         passedLevels: [],
         highScores: {},
+        levelHistory: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -86,6 +91,7 @@
       social_3: {
         passedLevels: [],
         highScores: {},
+        levelHistory: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -93,6 +99,7 @@
       social_4: {
         passedLevels: [],
         highScores: {},
+        levelHistory: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -100,6 +107,7 @@
       english: {
         passedLevels: [],
         highScores: {},
+        levelHistory: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -153,9 +161,10 @@
       if (!pd.idiom_7_12) pd.idiom_7_12 = def.idiom_7_12;
       if (!pd.science) pd.science = def.science;
       ["idiom", "idiom_7_12", "science", "science_3", "science_4", "social_3", "social_4", "english"].forEach((s) => {
-        if (!pd[s]) pd[s] = { passedLevels: [], highScores: {}, seenCards: [], mastery: {}, mistakes: {} };
+        if (!pd[s]) pd[s] = { passedLevels: [], highScores: {}, levelHistory: {}, seenCards: [], mastery: {}, mistakes: {} };
         pd[s].passedLevels = pd[s].passedLevels || [];
         pd[s].highScores = pd[s].highScores || {};
+        pd[s].levelHistory = pd[s].levelHistory || {};
         pd[s].seenCards = pd[s].seenCards || [];
         pd[s].mastery = pd[s].mastery || {};
         pd[s].mistakes = pd[s].mistakes || {};
@@ -248,6 +257,74 @@
       copy[j] = tmp;
     }
     return copy;
+  }
+
+  function formatHistoryDate(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return `${mm}/${dd} ${hh}:${mi}`;
+  }
+
+  function buildLevelHistoryStripHtml(pSubj, levelNum) {
+    const arr = (pSubj && pSubj.levelHistory && pSubj.levelHistory[levelNum]) || [];
+    if (!arr.length) return "";
+    const recent = arr.slice(-5);
+    const chips = recent
+      .map((rec) => {
+        if (rec.forced) {
+          return `<span class="hist-chip forced" title="${esc(formatHistoryDate(rec.ts))} 強制過關">⚡強制</span>`;
+        }
+        const ok = rec.score >= 80;
+        return `<span class="hist-chip ${ok ? "ok" : "low"}" title="${esc(formatHistoryDate(rec.ts))} 答對 ${rec.correctCount}/${rec.total} 題">${rec.score}分</span>`;
+      })
+      .join("");
+    const more = arr.length > 5 ? `<span class="hist-more">共${arr.length}次</span>` : "";
+    return `
+      <div class="level-history-strip">
+        <span class="hist-label">📜 歷史：</span>
+        <div class="hist-chips">${chips}${more}</div>
+      </div>
+    `;
+  }
+
+  function buildLevelHistoryBoxHtml(pSubj, levelNum) {
+    const arr = (pSubj && pSubj.levelHistory && pSubj.levelHistory[levelNum]) || [];
+    if (!arr.length) return "";
+    const rows = arr
+      .slice()
+      .reverse()
+      .slice(0, 12)
+      .map((rec, idx) => {
+        const attemptNo = arr.length - idx;
+        if (rec.forced) {
+          return `
+            <div class="res-hist-row">
+              <span class="res-hist-no">第 ${attemptNo} 次</span>
+              <span class="res-hist-date">${esc(formatHistoryDate(rec.ts))}</span>
+              <span class="hist-chip forced">⚡ 強制過關（不計分）</span>
+            </div>
+          `;
+        }
+        const ok = rec.score >= 80;
+        return `
+          <div class="res-hist-row">
+            <span class="res-hist-no">第 ${attemptNo} 次</span>
+            <span class="res-hist-date">${esc(formatHistoryDate(rec.ts))}</span>
+            <span class="hist-chip ${ok ? "ok" : "low"}">${rec.score} 分（${rec.correctCount}/${rec.total} 題）</span>
+          </div>
+        `;
+      })
+      .join("");
+    return `
+      <div class="res-hist-box">
+        <div class="res-hist-title">📜 本關卡歷史考試分數（共 ${arr.length} 次紀錄）</div>
+        <div class="res-hist-list">${rows}</div>
+      </div>
+    `;
   }
 
   function getQuestionKey(subj, q) {
@@ -619,6 +696,7 @@
               </div>
               <h3>${esc(lv.name.replace(/^Level\s*\d+\s*[：:]\s*/, ""))}</h3>
               <p>${esc(lv.subtitle || "")}</p>
+              ${buildLevelHistoryStripHtml(pSubj, lv.level)}
             </div>
             <div class="level-foot">
               <span>題庫 ${lv.questions.length} 題（抽 10 題）</span>
@@ -742,6 +820,7 @@
               </div>
               <h3>${esc(lv.name.replace(/^Level\s*\d+\s*[：:]\s*/, ""))}</h3>
               <p>${esc(lv.subtitle || "")}</p>
+              ${buildLevelHistoryStripHtml(pSubj, lv.level)}
             </div>
             <div class="level-foot">
               <span>題庫 ${lv.questions.length} 題（選擇 ${singleCount} + 填空 ${fillCount}）</span>
@@ -907,6 +986,7 @@
               </div>
               <h3>${esc(lv.name.replace(/^Level\s*\d+\s*[：:]\s*/, ""))}</h3>
               <p>${esc(lv.subtitle || "")}</p>
+              ${buildLevelHistoryStripHtml(playerSubjData, lv.level)}
             </div>
             <div class="level-foot">
               <span>題庫 ${lv.questions.length} 題${multiCount ? ` (含☑️勾選題)` : ""}</span>
@@ -1645,6 +1725,8 @@
       showHint: false,
       selectedMulti: [],
       lastIsCorrect: false,
+      lastGaveUp: false,
+      isForcePassed: false,
       roundMistakes: [],
       finished: false
     };
@@ -1767,7 +1849,7 @@
 
     let feedbackHtml = "";
     if (qz.answered) {
-      feedbackHtml = buildFeedbackHtml(qz.subj, curQ, qz.lastIsCorrect, qz.index + 1 === total);
+      feedbackHtml = buildFeedbackHtml(qz.subj, curQ, qz.lastIsCorrect, qz.index + 1 === total, qz.lastGaveUp);
     }
 
     const badgeCls =
@@ -1857,6 +1939,17 @@
               : ""
           }
 
+          ${
+            !qz.answered
+              ? `
+            <button type="button" class="opt-btn giveup-btn" id="quiz-giveup-btn">
+              <span class="opt-key">🤷</span>
+              <span style="flex:1"><b>我不會（放棄答題）</b> <small class="giveup-sub">不亂猜，直接看解析並自動加入錯題本複習</small></span>
+            </button>
+          `
+              : ""
+          }
+
           ${feedbackHtml}
         </div>
       </div>
@@ -1901,12 +1994,24 @@
     };
 
     document.getElementById("quiz-force-pass-btn").onclick = () => {
-      qz.correctCount = total;
+      qz.isForcePassed = true;
       qz.finished = true;
       recordQuizCompletion(qz);
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
+
+    const giveupBtn = document.getElementById("quiz-giveup-btn");
+    if (giveupBtn) {
+      giveupBtn.onclick = () => {
+        if (qz.answered) return;
+        qz.selectedSingle = null;
+        qz.lastGaveUp = true;
+        finalizeQuestionAnswer(qz, curQ, false);
+        renderQuiz(container);
+        scrollToFeedback();
+      };
+    }
 
     const hintBtn = document.getElementById("quiz-hint-btn");
     if (hintBtn) {
@@ -1963,6 +2068,7 @@
           qz.showHint = false;
           qz.selectedMulti = [];
           qz.selectedSingle = null;
+          qz.lastGaveUp = false;
           qz.fillAnswer = "";
           renderQuiz(container);
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2013,7 +2119,7 @@
     renderTopbar();
   }
 
-  function buildFeedbackHtml(subj, curQ, isOk, isLast) {
+  function buildFeedbackHtml(subj, curQ, isOk, isLast, gaveUp) {
     let detailHtml = "";
     if (subj === "idiom" || subj === "idiom_7_12") {
       const card = findIdiomCard(curQ, subj);
@@ -2059,10 +2165,17 @@
 
     const ansText = (curQ.isMulti || curQ.type === "multi") ? (curQ.answers || []).join("、") : curQ.answer;
 
+    const fbCls = isOk ? "ok" : (gaveUp ? "giveup" : "bad");
+    const fbTitle = isOk
+      ? "🎉 答對了！太棒了！"
+      : gaveUp
+      ? "📖 已標記為「不會」，已自動加入錯題本方便複習！"
+      : "❌ 答錯囉！已自動加入錯題本";
+
     return `
-      <div class="feedback-card ${isOk ? "ok" : "bad"}" id="quiz-feedback-box">
+      <div class="feedback-card ${fbCls}" id="quiz-feedback-box">
         <h3 class="feedback-title">
-          ${isOk ? "🎉 答對了！太棒了！" : "❌ 答錯囉！已自動加入錯題本"}
+          ${fbTitle}
         </h3>
         <div><b>正確答案：</b>${esc(ansText)}</div>
         ${detailHtml}
@@ -2076,24 +2189,47 @@
   function recordQuizCompletion(qz) {
     if (qz.isCustomMistakeQuiz) return;
     const pSubj = curPlayer()[qz.subj];
+    if (!pSubj.levelHistory) pSubj.levelHistory = {};
+    if (!Array.isArray(pSubj.levelHistory[qz.level])) pSubj.levelHistory[qz.level] = [];
+
+    if (qz.isForcePassed) {
+      if (!pSubj.passedLevels.includes(qz.level)) {
+        pSubj.passedLevels.push(qz.level);
+      }
+      pSubj.levelHistory[qz.level].push({
+        forced: true,
+        ts: Date.now()
+      });
+      saveStore();
+      return;
+    }
+
     const total = qz.questions.length || 10;
     const score = Math.round((qz.correctCount / total) * 100);
-    const prevHi = pSubj.highScores[qz.level] || 0;
-    if (score > prevHi) {
+    const prevHi = pSubj.highScores[qz.level];
+    if (prevHi == null || score > prevHi) {
       pSubj.highScores[qz.level] = score;
     }
     const needCorrect = Math.min(PASS_SCORE, total);
     if (qz.correctCount >= needCorrect && !pSubj.passedLevels.includes(qz.level)) {
       pSubj.passedLevels.push(qz.level);
     }
+    pSubj.levelHistory[qz.level].push({
+      score,
+      correctCount: qz.correctCount,
+      total,
+      ts: Date.now()
+    });
     saveStore();
   }
 
   function renderQuizResult(container, qz) {
     const total = qz.questions.length || 10;
     const score = Math.round((qz.correctCount / total) * 100);
-    const passed = qz.correctCount >= Math.min(PASS_SCORE, total);
+    const isForced = !!qz.isForcePassed;
+    const passed = isForced || qz.correctCount >= Math.min(PASS_SCORE, total);
     const levels = getSubjLevels(qz.subj);
+    const pSubj = curPlayer()[qz.subj];
 
     const hasNextLevel = !qz.isCustomMistakeQuiz && levels.some((l) => l.level === qz.level + 1);
     const nextBtnCls = qz.subj === "idiom_7_12"
@@ -2112,20 +2248,32 @@
       ? "soc4-btn"
       : "sci-btn";
 
-    container.innerHTML = `
-      <div class="quiz-container">
-        <div class="quiz-card" style="text-align:center">
-          <div style="font-size:3.2rem;margin-bottom:6px">${passed ? "🏆" : "💪"}</div>
-          <h2 style="margin:0 0 8px;font-size:1.6rem">
-            ${passed ? "恭喜過關！" : "再接再厲，差一點就過關了！"}
-          </h2>
-          <p style="color:var(--text-soft);margin:0 0 18px">${esc(qz.title)}</p>
-
+    const scoreBoxHtml = isForced
+      ? `
+          <div style="display:inline-block;padding:16px 32px;border-radius:var(--radius-lg);background:var(--surface-2);border:2px solid var(--border);margin-bottom:22px">
+            <div style="font-size:0.85rem;color:var(--text-soft);font-weight:700">通關狀態</div>
+            <div style="font-size:1.7rem;font-weight:900;color:var(--warn);margin:6px 0">⚡ 已強制過關</div>
+            <div style="font-size:0.88rem;color:var(--text-soft)">本次為強制過關，不計入分數與最高分紀錄</div>
+          </div>
+        `
+      : `
           <div style="display:inline-block;padding:16px 32px;border-radius:var(--radius-lg);background:var(--surface-2);border:2px solid var(--border);margin-bottom:22px">
             <div style="font-size:0.85rem;color:var(--text-soft);font-weight:700">本次得分</div>
             <div style="font-size:2.6rem;font-weight:900;color:${passed ? "var(--ok)" : "var(--warn)"}">${score} 分</div>
             <div style="font-size:0.9rem;color:var(--text-soft)">答對 ${qz.correctCount} / ${total} 題</div>
           </div>
+        `;
+
+    container.innerHTML = `
+      <div class="quiz-container">
+        <div class="quiz-card" style="text-align:center">
+          <div style="font-size:3.2rem;margin-bottom:6px">${isForced ? "⚡" : (passed ? "🏆" : "💪")}</div>
+          <h2 style="margin:0 0 8px;font-size:1.6rem">
+            ${isForced ? "已強制通過本關卡" : (passed ? "恭喜過關！" : "再接再厲，差一點就過關了！")}
+          </h2>
+          <p style="color:var(--text-soft);margin:0 0 18px">${esc(qz.title)}</p>
+
+          ${scoreBoxHtml}
 
           <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:8px">
             <button type="button" class="pill-btn primary" id="res-retry-btn">🔄 再挑戰一次</button>
@@ -2136,6 +2284,8 @@
             }
             <button type="button" class="pill-btn" id="res-home-btn">🏠 返回首頁目錄</button>
           </div>
+
+          ${!qz.isCustomMistakeQuiz ? buildLevelHistoryBoxHtml(pSubj, qz.level) : ""}
         </div>
       </div>
     `;

@@ -1861,3 +1861,147 @@ body {
   text-align: center;
   color: var(--primary);
 }
+
+/* ==========================================================================
+   關卡歷史分數紀錄＆「我不會（放棄答題）」按鈕樣式
+   ========================================================================== */
+.level-history-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.76rem;
+}
+
+.hist-label {
+  color: var(--text-soft);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hist-chips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.hist-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.hist-chip.ok {
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--ok);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+}
+
+.hist-chip.low {
+  background: rgba(245, 158, 11, 0.14);
+  color: var(--warn);
+  border: 1px solid rgba(245, 158, 11, 0.34);
+}
+
+.hist-chip.forced {
+  background: var(--surface-2);
+  color: var(--text-soft);
+  border: 1px solid var(--border);
+}
+
+.hist-more {
+  color: var(--text-soft);
+  font-weight: 700;
+  font-size: 0.72rem;
+  margin-left: 2px;
+}
+
+.res-hist-box {
+  margin-top: 22px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  text-align: left;
+}
+
+.res-hist-title {
+  font-weight: 800;
+  font-size: 0.94rem;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+.res-hist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.res-hist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.res-hist-no {
+  font-weight: 800;
+  color: var(--text);
+  min-width: 56px;
+}
+
+.res-hist-date {
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  flex: 1;
+}
+
+/* 「我不會（放棄答題）」按鈕與回饋卡片 */
+.opt-btn.giveup-btn {
+  margin-top: 12px;
+  border-style: dashed;
+  border-color: var(--warn);
+  background: rgba(245, 158, 11, 0.08);
+  color: var(--text);
+}
+
+.opt-btn.giveup-btn:hover {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: var(--warn);
+}
+
+.opt-btn.giveup-btn .opt-key {
+  background: rgba(245, 158, 11, 0.2);
+  color: var(--warn);
+}
+
+.giveup-sub {
+  color: var(--text-soft);
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+.feedback-card.giveup {
+  background: rgba(245, 158, 11, 0.1);
+  border: 2px solid rgba(245, 158, 11, 0.45);
+}
+
+.feedback-card.giveup .feedback-title {
+  color: var(--warn);
+}
