@@ -1886,6 +1886,7 @@
       answered: false,
       showHint: false,
       selectedMulti: [],
+      focusOptIdx: -1,
       lastIsCorrect: false,
       lastGaveUp: false,
       isForcePassed: false,
@@ -2115,6 +2116,10 @@
           }
 
           ${feedbackHtml}
+
+          <div class="kb-hint-bar">
+            ⌨️ 鍵盤控制：<b>↑ ↓</b> 選擇答案・<b>空白鍵 / Enter</b> 確認作答、前往下一題與下一關
+          </div>
         </div>
       </div>
     `;
@@ -2232,6 +2237,7 @@
           qz.showHint = false;
           qz.selectedMulti = [];
           qz.selectedSingle = null;
+          qz.focusOptIdx = -1;
           qz.lastGaveUp = false;
           qz.fillAnswer = "";
           renderQuiz(container);
@@ -3238,9 +3244,108 @@
     else if (state.view === "cert") renderCert(main);
   }
 
+  /* ---------- 鍵盤快捷鍵控制（↑ ↓ 選答案、空白鍵 / Enter 確認與下一題／下一關） ---------- */
+  function updateQuizKbFocus(btns, idx) {
+    btns.forEach((b, i) => {
+      if (i === idx) {
+        b.classList.add("kb-focus");
+        b.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      } else {
+        b.classList.remove("kb-focus");
+      }
+    });
+  }
+
+  function handleGlobalKeydown(e) {
+    if (state.view !== "quiz" || !state.quiz) return;
+    const modal = document.getElementById("player-modal");
+    if (modal && !modal.hidden) return;
+
+    const tag = (document.activeElement && document.activeElement.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+    const key = e.key;
+    const isSpace = key === " " || key === "Spacebar" || e.code === "Space";
+    const isEnter = key === "Enter";
+    const isDown = key === "ArrowDown";
+    const isUp = key === "ArrowUp";
+    if (!isSpace && !isEnter && !isDown && !isUp) return;
+
+    const qz = state.quiz;
+
+    // 1. 測驗結算畫面：按空白鍵 / Enter 進入下一關（若無下一關則再挑戰一次）
+    if (qz.finished) {
+      if (isSpace || isEnter) {
+        e.preventDefault();
+        const nextLvBtn = document.getElementById("res-next-lv-btn");
+        const retryBtn = document.getElementById("res-retry-btn");
+        if (nextLvBtn) nextLvBtn.click();
+        else if (retryBtn) retryBtn.click();
+      }
+      return;
+    }
+
+    // 2. 已作答顯示解析中：按空白鍵 / Enter 前往下一題（或查看測驗結果）
+    if (qz.answered) {
+      if (isSpace || isEnter) {
+        e.preventDefault();
+        const nextBtn = document.getElementById("quiz-next-btn");
+        if (nextBtn) nextBtn.click();
+      }
+      return;
+    }
+
+    // 3. 作答中：上下鍵移動選項，空白鍵 / Enter 確認選擇
+    const btns = Array.from(document.querySelectorAll(".quiz-card .opt-btn:not([disabled])"));
+    if (!btns.length) return;
+
+    if (isDown) {
+      e.preventDefault();
+      qz.focusOptIdx = qz.focusOptIdx < 0 ? 0 : (qz.focusOptIdx + 1) % btns.length;
+      updateQuizKbFocus(btns, qz.focusOptIdx);
+      return;
+    }
+    if (isUp) {
+      e.preventDefault();
+      qz.focusOptIdx = qz.focusOptIdx <= 0 ? btns.length - 1 : qz.focusOptIdx - 1;
+      updateQuizKbFocus(btns, qz.focusOptIdx);
+      return;
+    }
+
+    const curQ = qz.questions[qz.index];
+    const isMulti = !!(curQ && (curQ.isMulti || curQ.type === "multi"));
+    if (isMulti) {
+      if (isSpace && qz.focusOptIdx >= 0 && btns[qz.focusOptIdx]) {
+        e.preventDefault();
+        const keepIdx = qz.focusOptIdx;
+        btns[keepIdx].click();
+        // 複選勾選會重新渲染，保留鍵盤焦點在同一個選項上
+        setTimeout(() => {
+          const newBtns = Array.from(document.querySelectorAll(".quiz-card .opt-btn:not([disabled])"));
+          if (newBtns[keepIdx]) {
+            qz.focusOptIdx = keepIdx;
+            updateQuizKbFocus(newBtns, keepIdx);
+          }
+        }, 0);
+      } else if (isEnter) {
+        e.preventDefault();
+        const multiSubmit = document.getElementById("multi-submit-btn");
+        if (multiSubmit && !multiSubmit.disabled) {
+          multiSubmit.click();
+        } else if (qz.focusOptIdx >= 0 && btns[qz.focusOptIdx]) {
+          btns[qz.focusOptIdx].click();
+        }
+      }
+    } else if ((isSpace || isEnter) && qz.focusOptIdx >= 0 && btns[qz.focusOptIdx]) {
+      e.preventDefault();
+      btns[qz.focusOptIdx].click();
+    }
+  }
+
   /* ---------- 啟動與預設科目路由 ---------- */
   function boot() {
     initTheme();
+    document.addEventListener("keydown", handleGlobalKeydown);
     const defaultSubj = document.body.getAttribute("data-default-subj");
     const urlSubj = new URLSearchParams(window.location.search).get("subj");
     if (["idiom", "idiom_7_12", "science", "science_3", "science_4", "social_3", "social_4", "english"].includes(urlSubj)) {

@@ -2204,3 +2204,37 @@ body {
 .stats-lv-meta b {
   color: var(--text);
 }
+
+/* ==========================================================================
+   鍵盤快捷鍵焦點框與提示列
+   ========================================================================== */
+.opt-btn.kb-focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
+  transform: translateY(-1px);
+}
+
+.kb-hint-bar {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.78rem;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.kb-hint-bar b {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.74rem;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .kb-hint-bar {
+    display: none;
+  }
+}
