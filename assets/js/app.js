@@ -494,17 +494,43 @@
     return null;
   }
 
-  function findIdiomCard(q, subj) {
+  function findIdiomCards(q, subj) {
     const all = getAllIdiomCards(subj);
-    if (q.idiomId) {
-      const byId = all.find((c) => c.id === q.idiomId);
-      if (byId) return byId;
+    const out = [];
+    const seen = new Set();
+    const pushCard = (c) => {
+      if (c && !seen.has(c.id)) {
+        seen.add(c.id);
+        out.push(c);
+      }
+    };
+    if (q && Array.isArray(q.idiomIds) && q.idiomIds.length > 0) {
+      q.idiomIds.forEach((id) => pushCard(all.find((c) => c.id === id)));
+      if (out.length > 0) return out;
     }
-    if (q.answer) {
-      const byAns = all.find((c) => c.idiom === q.answer || (q.prompt && q.prompt.indexOf(c.idiom) >= 0));
-      if (byAns) return byAns;
+    if (q && q.answer) {
+      const ansStr = String(q.answer);
+      const inAns = all
+        .filter((c) => c.idiom && ansStr.indexOf(c.idiom) >= 0)
+        .sort((a, b) => ansStr.indexOf(a.idiom) - ansStr.indexOf(b.idiom));
+      inAns.forEach(pushCard);
+      if (out.length > 0) return out;
     }
-    return null;
+    if (q && q.idiomId) {
+      pushCard(all.find((c) => c.id === q.idiomId));
+      if (out.length > 0) return out;
+    }
+    if (q && q.prompt) {
+      const prStr = String(q.prompt);
+      const byPrompt = all.find((c) => c.idiom && prStr.indexOf(c.idiom) >= 0);
+      if (byPrompt) pushCard(byPrompt);
+    }
+    return out;
+  }
+
+  function findIdiomCard(q, subj) {
+    const list = findIdiomCards(q, subj);
+    return list.length > 0 ? list[0] : null;
   }
 
   function findSciCard(q, subj) {
@@ -2271,17 +2297,21 @@
   function buildFeedbackHtml(subj, curQ, isOk, isLast, gaveUp) {
     let detailHtml = "";
     if (subj === "idiom" || subj === "idiom_7_12") {
-      const card = findIdiomCard(curQ, subj);
-      if (card) {
-        detailHtml = `
-          <div class="feedback-detail">
+      const cards = findIdiomCards(curQ, subj);
+      const hintPart = curQ.hint
+        ? `<div><b>💡 題目解析：</b>${esc(curQ.hint)}</div>`
+        : "";
+      const cardsPart = cards
+        .map((card, idx) => `
+          <div style="${hintPart || idx > 0 ? "margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)" : ""}">
             <div><b>📖 【${esc(card.idiom)}】</b> ${esc(card.zhuyin || "")}</div>
-            <div style="margin-top:4px"><b>解釋：</b>${esc(card.meaning)}</div>
-            <div style="margin-top:4px"><b>例句：</b>${esc(card.example)}</div>
+            <div style="margin-top:3px"><b>解釋：</b>${esc(card.meaning)}</div>
+            <div style="margin-top:3px"><b>例句：</b>${esc(card.example)}</div>
           </div>
-        `;
-      } else if (curQ.hint) {
-        detailHtml = `<div class="feedback-detail"><b>💡 解析：</b>${esc(curQ.hint)}</div>`;
+        `)
+        .join("");
+      if (hintPart || cardsPart) {
+        detailHtml = `<div class="feedback-detail">${hintPart}${cardsPart}</div>`;
       }
     } else if (subj === "english") {
       const card = findEngCard(curQ);
@@ -2587,9 +2617,11 @@
                   cardNoteHtml = `<div class="study-box"><b>${icon} 重點卡【${esc(sc.title)}】（${esc(sc.activityTitle || "")}）</b>${esc(sc.summary)}</div>`;
                 }
               } else if (m.subj === "idiom" || m.subj === "idiom_7_12") {
-                const ic = findIdiomCard(q, m.subj);
-                if (ic) {
-                  cardNoteHtml = `<div class="study-box"><b>📖 成語卡【${esc(ic.idiom)}】</b>${esc(ic.meaning)}</div>`;
+                const icList = findIdiomCards(q, m.subj);
+                if (icList.length > 0) {
+                  cardNoteHtml = icList
+                    .map((ic) => `<div class="study-box"><b>📖 成語卡【${esc(ic.idiom)}】</b>${esc(ic.meaning)}</div>`)
+                    .join("");
                 }
               } else if (m.subj === "english") {
                 const ec = findEngCard(q);
