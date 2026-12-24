@@ -41,6 +41,7 @@
     mistakeSubj: "all",
     mistakeFrequentOnly: false,
     historySubj: "all",
+    statsSubj: "all",
     certSubj: "idiom",
     quiz: null           // 當前測驗狀態
   };
@@ -53,6 +54,7 @@
         passedLevels: [],
         highScores: {},
         levelHistory: {},
+        questionStats: {},
         seenCards: [],
         mastery: {},   // qKey -> 答對次數
         mistakes: {}   // qKey -> { q, subj:'idiom', level, wrongCount, lastWrong }
@@ -61,6 +63,7 @@
         passedLevels: [],
         highScores: {},
         levelHistory: {},
+        questionStats: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -69,6 +72,7 @@
         passedLevels: [],
         highScores: {},
         levelHistory: {},
+        questionStats: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -77,6 +81,7 @@
         passedLevels: [],
         highScores: {},
         levelHistory: {},
+        questionStats: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -85,6 +90,7 @@
         passedLevels: [],
         highScores: {},
         levelHistory: {},
+        questionStats: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -93,6 +99,7 @@
         passedLevels: [],
         highScores: {},
         levelHistory: {},
+        questionStats: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -101,6 +108,7 @@
         passedLevels: [],
         highScores: {},
         levelHistory: {},
+        questionStats: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -109,6 +117,7 @@
         passedLevels: [],
         highScores: {},
         levelHistory: {},
+        questionStats: {},
         seenCards: [],
         mastery: {},
         mistakes: {}
@@ -162,13 +171,31 @@
       if (!pd.idiom_7_12) pd.idiom_7_12 = def.idiom_7_12;
       if (!pd.science) pd.science = def.science;
       ["idiom", "idiom_7_12", "science", "science_3", "science_4", "social_3", "social_4", "english"].forEach((s) => {
-        if (!pd[s]) pd[s] = { passedLevels: [], highScores: {}, levelHistory: {}, seenCards: [], mastery: {}, mistakes: {} };
+        if (!pd[s]) pd[s] = { passedLevels: [], highScores: {}, levelHistory: {}, questionStats: {}, seenCards: [], mastery: {}, mistakes: {} };
         pd[s].passedLevels = pd[s].passedLevels || [];
         pd[s].highScores = pd[s].highScores || {};
         pd[s].levelHistory = pd[s].levelHistory || {};
+        pd[s].questionStats = pd[s].questionStats || {};
         pd[s].seenCards = pd[s].seenCards || [];
         pd[s].mastery = pd[s].mastery || {};
         pd[s].mistakes = pd[s].mistakes || {};
+        // 向下相容：將既有的 mastery / mistakes 補寫進 questionStats（僅針對尚未紀錄的題目）
+        Object.keys(pd[s].mastery).forEach((qk) => {
+          const c = pd[s].mastery[qk] || 0;
+          if (c > 0 && !pd[s].questionStats[qk]) {
+            pd[s].questionStats[qk] = { shown: c, answered: c, correct: c, wrong: 0 };
+          }
+        });
+        Object.keys(pd[s].mistakes).forEach((qk) => {
+          const wc = (pd[s].mistakes[qk] && pd[s].mistakes[qk].wrongCount) || 1;
+          if (!pd[s].questionStats[qk]) {
+            pd[s].questionStats[qk] = { shown: wc, answered: wc, correct: 0, wrong: wc };
+          } else if (pd[s].questionStats[qk].wrong === 0 && wc > 0) {
+            pd[s].questionStats[qk].wrong = wc;
+            pd[s].questionStats[qk].answered = Math.max(pd[s].questionStats[qk].answered, pd[s].questionStats[qk].correct + wc);
+            pd[s].questionStats[qk].shown = Math.max(pd[s].questionStats[qk].shown, pd[s].questionStats[qk].answered);
+          }
+        });
         // 自動同步錯題本中的題目至最新題庫（修正舊快取中的 cardId、isMulti 與解析）
         const lvList =
           s === "idiom_7_12" ? (IDIOM_DATA_7_12.levels || []) :
@@ -328,6 +355,81 @@
     `;
   }
 
+  function recordQuestionsShown(subj, questions) {
+    const pSubj = curPlayer()[subj];
+    if (!pSubj) return;
+    if (!pSubj.questionStats) pSubj.questionStats = {};
+    (questions || []).forEach((q) => {
+      const qKey = getQuestionKey(subj, q);
+      if (!pSubj.questionStats[qKey]) {
+        pSubj.questionStats[qKey] = { shown: 0, answered: 0, correct: 0, wrong: 0 };
+      }
+      pSubj.questionStats[qKey].shown = (pSubj.questionStats[qKey].shown || 0) + 1;
+    });
+  }
+
+  function getLevelCoverage(pSubj, subj, lvObj) {
+    const rawQs = (lvObj && lvObj.questions) || [];
+    const uniqueMap = new Map();
+    rawQs.forEach((q) => {
+      const qKey = getQuestionKey(subj, q);
+      if (!uniqueMap.has(qKey)) uniqueMap.set(qKey, q);
+    });
+    const keys = Array.from(uniqueMap.keys());
+    const total = keys.length;
+    const stats = (pSubj && pSubj.questionStats) || {};
+    const mastery = (pSubj && pSubj.mastery) || {};
+
+    let shownUnique = 0;
+    let answeredUnique = 0;
+    let masteredUnique = 0;
+    let totalShownCount = 0;
+    let totalAnsweredCount = 0;
+
+    keys.forEach((qk) => {
+      const st = stats[qk];
+      const shown = st ? (st.shown || 0) : 0;
+      const answered = st ? (st.answered || 0) : 0;
+      if (shown > 0 || answered > 0) shownUnique++;
+      if (answered > 0) answeredUnique++;
+      if ((mastery[qk] || 0) > 0) masteredUnique++;
+      totalShownCount += Math.max(shown, answered);
+      totalAnsweredCount += answered;
+    });
+
+    const shownPct = total > 0 ? Math.round((shownUnique / total) * 100) : 0;
+    const answeredPct = total > 0 ? Math.round((answeredUnique / total) * 100) : 0;
+    const masteredPct = total > 0 ? Math.round((masteredUnique / total) * 100) : 0;
+    return {
+      total,
+      shownUnique,
+      answeredUnique,
+      masteredUnique,
+      shownPct,
+      answeredPct,
+      masteredPct,
+      totalShownCount,
+      totalAnsweredCount
+    };
+  }
+
+  function buildLevelCoverageLineHtml(pSubj, subj, lvObj) {
+    const cov = getLevelCoverage(pSubj, subj, lvObj);
+    if (cov.total === 0) return "";
+    return `
+      <div class="level-cov-box" title="已答題 ${cov.answeredUnique}/${cov.total} 題 (${cov.answeredPct}%)｜已出題 ${cov.shownUnique}/${cov.total} 題 (${cov.shownPct}%)">
+        <div class="level-cov-head">
+          <span>📈 題庫覆蓋率：<b>${cov.answeredPct}%</b></span>
+          <small>已答 ${cov.answeredUnique} / 已出 ${cov.shownUnique} / 共 ${cov.total} 題</small>
+        </div>
+        <div class="cov-bar">
+          <div class="cov-bar-shown" style="width:${cov.shownPct}%"></div>
+          <div class="cov-bar-answered" style="width:${cov.answeredPct}%"></div>
+        </div>
+      </div>
+    `;
+  }
+
   function getQuestionKey(subj, q) {
     return subj + "::" + String(q.id || q.prompt).trim();
   }
@@ -442,6 +544,9 @@
             <button type="button" class="pill-btn ${state.view === "history" ? "primary" : ""}" id="nav-history-btn" title="快速檢視所有關卡歷史答題紀錄">
               📊 歷史紀錄 (${historyCount})
             </button>
+            <button type="button" class="pill-btn ${state.view === "stats" ? "primary" : ""}" id="nav-stats-btn" title="檢視各關卡出題與答題題庫覆蓋率統計">
+              📈 題庫統計
+            </button>
             <button type="button" class="pill-btn ${mistakeCount > 0 ? "warn-btn" : ""}" id="nav-mistakes-btn" title="檢視錯題溫習本">
               📝 錯題本 ${mistakeCount > 0 ? `<span class="badge-count">${mistakeCount}</span>` : `(0)`}
             </button>
@@ -461,6 +566,11 @@
     document.getElementById("nav-player-btn").onclick = () => openPlayerModal();
     document.getElementById("nav-history-btn").onclick = () => {
       state.view = "history";
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    document.getElementById("nav-stats-btn").onclick = () => {
+      state.view = "stats";
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
@@ -719,6 +829,7 @@
               </div>
               <h3>${esc(lv.name.replace(/^Level\s*\d+\s*[：:]\s*/, ""))}</h3>
               <p>${esc(lv.subtitle || "")}</p>
+              ${buildLevelCoverageLineHtml(pSubj, subj, lv)}
               ${buildLevelHistoryStripHtml(pSubj, lv.level)}
             </div>
             <div class="level-foot">
@@ -843,6 +954,7 @@
               </div>
               <h3>${esc(lv.name.replace(/^Level\s*\d+\s*[：:]\s*/, ""))}</h3>
               <p>${esc(lv.subtitle || "")}</p>
+              ${buildLevelCoverageLineHtml(pSubj, "english", lv)}
               ${buildLevelHistoryStripHtml(pSubj, lv.level)}
             </div>
             <div class="level-foot">
@@ -1009,6 +1121,7 @@
               </div>
               <h3>${esc(lv.name.replace(/^Level\s*\d+\s*[：:]\s*/, ""))}</h3>
               <p>${esc(lv.subtitle || "")}</p>
+              ${buildLevelCoverageLineHtml(playerSubjData, subj, lv)}
               ${buildLevelHistoryStripHtml(playerSubjData, lv.level)}
             </div>
             <div class="level-foot">
@@ -1754,6 +1867,8 @@
       finished: false
     };
 
+    recordQuestionsShown(subj, questions);
+
     if (!customQuestions) {
       const p = curPlayer();
       const prefix = subj === "idiom_7_12"
@@ -2119,6 +2234,17 @@
     qz.lastIsCorrect = isOk;
     const pSubj = curPlayer()[qz.subj];
     const qKey = getQuestionKey(qz.subj, curQ);
+    if (!pSubj.questionStats) pSubj.questionStats = {};
+    if (!pSubj.questionStats[qKey]) {
+      pSubj.questionStats[qKey] = { shown: 1, answered: 0, correct: 0, wrong: 0 };
+    }
+    pSubj.questionStats[qKey].answered = (pSubj.questionStats[qKey].answered || 0) + 1;
+    pSubj.questionStats[qKey].shown = Math.max(pSubj.questionStats[qKey].shown || 0, pSubj.questionStats[qKey].answered);
+    if (isOk) {
+      pSubj.questionStats[qKey].correct = (pSubj.questionStats[qKey].correct || 0) + 1;
+    } else {
+      pSubj.questionStats[qKey].wrong = (pSubj.questionStats[qKey].wrong || 0) + 1;
+    }
 
     if (isOk) {
       qz.correctCount++;
@@ -2895,6 +3021,177 @@
     });
   }
 
+  /* ---------- 題庫覆蓋率統計視圖 (#view-stats) ---------- */
+  function renderStats(container) {
+    const p = curPlayer();
+    const subjMeta = [
+      { key: "idiom", label: "📕 成語 1~6 課", badge: "idiom" },
+      { key: "idiom_7_12", label: "📘 成語 7~12 課", badge: "idiom2" },
+      { key: "science", label: "🌿 四上1~2課", badge: "sci" },
+      { key: "science_3", label: "🔬 自然第3課", badge: "sci3" },
+      { key: "science_4", label: "⚡ 自然第4課", badge: "sci4" },
+      { key: "social_3", label: "🏞️ 社會第3課", badge: "soc3" },
+      { key: "social_4", label: "🏮 社會第4課", badge: "soc4" },
+      { key: "english", label: "🔤 英文文法", badge: "eng" }
+    ];
+
+    const visibleSubjs = state.statsSubj === "all"
+      ? subjMeta
+      : subjMeta.filter((m) => m.key === state.statsSubj);
+
+    let sumTotal = 0;
+    let sumShown = 0;
+    let sumAnswered = 0;
+    let sumMastered = 0;
+
+    const sectionsData = visibleSubjs.map((m) => {
+      const pSubj = p[m.key] || {};
+      const lvList = getSubjLevels(m.key);
+      let sTotal = 0;
+      let sShown = 0;
+      let sAnswered = 0;
+      let sMastered = 0;
+      const rows = lvList.map((lv) => {
+        const cov = getLevelCoverage(pSubj, m.key, lv);
+        sTotal += cov.total;
+        sShown += cov.shownUnique;
+        sAnswered += cov.answeredUnique;
+        sMastered += cov.masteredUnique;
+        return { lv, cov };
+      });
+      sumTotal += sTotal;
+      sumShown += sShown;
+      sumAnswered += sAnswered;
+      sumMastered += sMastered;
+      return {
+        meta: m,
+        sTotal,
+        sShown,
+        sAnswered,
+        sMastered,
+        sShownPct: sTotal > 0 ? Math.round((sShown / sTotal) * 100) : 0,
+        sAnsweredPct: sTotal > 0 ? Math.round((sAnswered / sTotal) * 100) : 0,
+        rows
+      };
+    });
+
+    const overallShownPct = sumTotal > 0 ? Math.round((sumShown / sumTotal) * 100) : 0;
+    const overallAnsweredPct = sumTotal > 0 ? Math.round((sumAnswered / sumTotal) * 100) : 0;
+    const overallMasteredPct = sumTotal > 0 ? Math.round((sumMastered / sumTotal) * 100) : 0;
+
+    container.innerHTML = `
+      <div class="view-header">
+        <button type="button" class="pill-btn" id="stats-back-btn">← 返回首頁目錄</button>
+        <h2 style="margin:0">📈 ${esc(store.currentPlayer)} 的題庫覆蓋率統計</h2>
+        <div style="font-size:0.86rem;color:var(--text-soft);font-weight:700">
+          答題覆蓋 ${sumAnswered} / ${sumTotal} 題 (${overallAnsweredPct}%)
+        </div>
+      </div>
+
+      <div class="hist-summary-bar">
+        <div class="stat-chip">
+          <small>📚 篩選範圍題庫總數</small>
+          <b>${sumTotal} 題</b>
+        </div>
+        <div class="stat-chip">
+          <small>🎲 已出題覆蓋率（曾經抽到）</small>
+          <b>${overallShownPct}% (${sumShown}/${sumTotal})</b>
+        </div>
+        <div class="stat-chip">
+          <small>✍️ 已答題覆蓋率（實際作答）</small>
+          <b>${overallAnsweredPct}% (${sumAnswered}/${sumTotal})</b>
+        </div>
+        <div class="stat-chip">
+          <small>🌟 目前答對精熟率</small>
+          <b>${overallMasteredPct}% (${sumMastered}/${sumTotal})</b>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="subject-tabs">
+          <button type="button" class="tab-btn ${state.statsSubj === "all" ? "active" : ""}" data-st-subj="all">
+            ✨ 全部科目
+          </button>
+          ${subjMeta
+            .map((m) => `
+              <button type="button" class="tab-btn ${state.statsSubj === m.key ? "active" : ""}" data-subj="${m.key}" data-st-subj="${m.key}">
+                ${m.label}
+              </button>
+            `)
+            .join("")}
+        </div>
+      </div>
+
+      <div class="stats-legend">
+        <span><i class="legend-dot answered"></i> 已答題覆蓋率</span>
+        <span><i class="legend-dot shown"></i> 已出題但尚未作答</span>
+        <span><i class="legend-dot unseen"></i> 尚未遇過的新題</span>
+      </div>
+
+      ${sectionsData
+        .map((sec) => `
+          <section class="subject-section stats-sec">
+            <div class="sec-header" style="margin-bottom:14px">
+              <div class="sec-title-group">
+                <span class="sec-badge ${sec.meta.badge}">${esc(sec.meta.label)}</span>
+                <h3 style="margin:0">總覆蓋率：已答 ${sec.sAnsweredPct}%（${sec.sAnswered}/${sec.sTotal} 題）・已出題 ${sec.sShownPct}%（${sec.sShown}/${sec.sTotal} 題）</h3>
+              </div>
+            </div>
+            <div class="stats-levels-list">
+              ${sec.rows
+                .map(({ lv, cov }) => {
+                  const unseen = Math.max(0, cov.total - cov.shownUnique);
+                  return `
+                    <div class="stats-lv-card">
+                      <div class="stats-lv-top">
+                        <div>
+                          <div class="stats-lv-name">${esc(lv.name)}</div>
+                          <div class="stats-lv-meta">
+                            <span>✍️ 已答題：<b>${cov.answeredUnique} / ${cov.total} 題 (${cov.answeredPct}%)</b></span>
+                            <span>🎲 已出題：<b>${cov.shownUnique} / ${cov.total} 題 (${cov.shownPct}%)</b></span>
+                            <span>🆕 尚未遇過：<b>${unseen} 題</b></span>
+                            <span>🔄 累計出題 ${cov.totalShownCount} 次・作答 ${cov.totalAnsweredCount} 次</span>
+                          </div>
+                        </div>
+                        <button type="button" class="pill-btn primary" data-stats-play="1" data-subj="${esc(sec.meta.key)}" data-level="${lv.level}">
+                          🎯 練習這關
+                        </button>
+                      </div>
+                      <div class="cov-bar lg">
+                        <div class="cov-bar-shown" style="width:${cov.shownPct}%"></div>
+                        <div class="cov-bar-answered" style="width:${cov.answeredPct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </section>
+        `)
+        .join("")}
+    `;
+
+    document.getElementById("stats-back-btn").onclick = () => {
+      state.view = "home";
+      render();
+    };
+
+    container.querySelectorAll("[data-st-subj]").forEach((btn) => {
+      btn.onclick = () => {
+        state.statsSubj = btn.getAttribute("data-st-subj");
+        renderStats(container);
+      };
+    });
+
+    container.querySelectorAll("[data-stats-play]").forEach((btn) => {
+      btn.onclick = () => {
+        const s = btn.getAttribute("data-subj");
+        const lv = parseInt(btn.getAttribute("data-level"), 10) || 1;
+        startQuiz(s, lv);
+      };
+    });
+  }
+
   /* ---------- 主渲染入口 ---------- */
   function render() {
     renderTopbar();
@@ -2905,6 +3202,7 @@
     else if (state.view === "quiz") renderQuiz(main);
     else if (state.view === "mistakes") renderMistakes(main);
     else if (state.view === "history") renderHistory(main);
+    else if (state.view === "stats") renderStats(main);
     else if (state.view === "cert") renderCert(main);
   }
 

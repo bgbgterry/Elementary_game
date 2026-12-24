@@ -2072,3 +2072,135 @@ body {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* ==========================================================================
+   題庫覆蓋率統計（關卡卡片進度條＆「📈 題庫統計」專頁）
+   ========================================================================== */
+.level-cov-box {
+  margin-top: 8px;
+}
+
+.level-cov-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--text-soft);
+  margin-bottom: 4px;
+}
+
+.level-cov-head b {
+  color: var(--text);
+}
+
+.cov-bar {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.cov-bar.lg {
+  height: 11px;
+  margin-top: 10px;
+}
+
+.cov-bar-shown {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(59, 130, 246, 0.35);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.cov-bar-answered {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--ok);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.stats-legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--text-soft);
+  margin: 0 0 14px 4px;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+
+.legend-dot.answered {
+  background: var(--ok);
+}
+
+.legend-dot.shown {
+  background: rgba(59, 130, 246, 0.45);
+}
+
+.legend-dot.unseen {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.stats-sec {
+  margin-bottom: 18px;
+}
+
+.stats-levels-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stats-lv-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+}
+
+.stats-lv-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stats-lv-name {
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.stats-lv-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--text-soft);
+}
+
+.stats-lv-meta b {
+  color: var(--text);
+}
