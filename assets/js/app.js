@@ -26,8 +26,93 @@
 
   const STORAGE_KEY = "emmaqq_notebook_v1";
   const THEME_KEY = "emmaqq_theme";
+  const SOUND_KEY = "emmaqq_sound";
   const QUESTIONS_PER_ROUND = 10;
   const PASS_SCORE = 8; // 10題答對8題(80分)過關
+
+  /* ---------- Web Audio 音效引擎（免外部音檔、離線可用） ---------- */
+  const SFX = (() => {
+    let ctx = null;
+    function isEnabled() {
+      try {
+        return localStorage.getItem(SOUND_KEY) !== "off";
+      } catch (e) {
+        return true;
+      }
+    }
+    function setEnabled(on) {
+      try {
+        localStorage.setItem(SOUND_KEY, on ? "on" : "off");
+      } catch (e) {}
+    }
+    function getCtx() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+    function playTone(freq, startOffset, duration, type, vol) {
+      try {
+        const c = getCtx();
+        if (!c) return;
+        const t0 = c.currentTime + startOffset;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(vol || 0.16, t0 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(t0);
+        osc.stop(t0 + duration + 0.02);
+      } catch (e) {}
+    }
+    return {
+      isEnabled,
+      setEnabled,
+      correct() {
+        if (!isEnabled()) return;
+        // 輕快上揚和弦叮咚 (C5 -> E5 -> G5)
+        playTone(523.25, 0.00, 0.12, "sine", 0.15);
+        playTone(659.25, 0.07, 0.14, "sine", 0.16);
+        playTone(783.99, 0.14, 0.22, "triangle", 0.14);
+      },
+      wrong() {
+        if (!isEnabled()) return;
+        // 柔和低音下降提示 (E3 -> C3)
+        playTone(196.00, 0.00, 0.14, "triangle", 0.16);
+        playTone(146.83, 0.12, 0.24, "sawtooth", 0.09);
+      },
+      giveup() {
+        if (!isEnabled()) return;
+        // 中性輕柔跳過提示音 (D4 -> A3)
+        playTone(293.66, 0.00, 0.11, "sine", 0.12);
+        playTone(220.00, 0.09, 0.18, "sine", 0.11);
+      },
+      pass() {
+        if (!isEnabled()) return;
+        // 歡樂過關勝利號角 (C5 -> E5 -> G5 -> C6 和弦)
+        playTone(523.25, 0.00, 0.14, "triangle", 0.16);
+        playTone(659.25, 0.10, 0.14, "triangle", 0.16);
+        playTone(783.99, 0.20, 0.16, "triangle", 0.17);
+        playTone(1046.50, 0.31, 0.42, "triangle", 0.18);
+        playTone(523.25, 0.31, 0.42, "sine", 0.10);
+        playTone(783.99, 0.31, 0.42, "sine", 0.10);
+      },
+      fail() {
+        if (!isEnabled()) return;
+        // 鼓勵式柔和結尾音 (G4 -> E4 -> D4)
+        playTone(392.00, 0.00, 0.16, "sine", 0.13);
+        playTone(329.63, 0.15, 0.16, "sine", 0.12);
+        playTone(293.66, 0.30, 0.28, "sine", 0.12);
+      }
+    };
+  })();
 
   /* ---------- 狀態管理 ---------- */
   let state = {
@@ -576,6 +661,9 @@
             <button type="button" class="pill-btn ${mistakeCount > 0 ? "warn-btn" : ""}" id="nav-mistakes-btn" title="檢視錯題溫習本">
               📝 錯題本 ${mistakeCount > 0 ? `<span class="badge-count">${mistakeCount}</span>` : `(0)`}
             </button>
+            <button type="button" class="pill-btn" id="nav-sound-btn" title="開啟或關閉答題與過關音效">
+              ${SFX.isEnabled() ? "🔊 音效開" : "🔇 靜音"}
+            </button>
             <button type="button" class="pill-btn" id="nav-theme-btn" title="切換亮色或深色護眼模式">
               ${isDark ? "☀️ 亮色模式" : "🌙 深色護眼"}
             </button>
@@ -604,6 +692,12 @@
       state.view = "mistakes";
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    document.getElementById("nav-sound-btn").onclick = () => {
+      const nextOn = !SFX.isEnabled();
+      SFX.setEnabled(nextOn);
+      renderTopbar();
+      if (nextOn) SFX.correct();
     };
     document.getElementById("nav-theme-btn").onclick = () => toggleTheme();
   }
@@ -2296,6 +2390,13 @@
       };
       qz.roundMistakes.push(curQ);
     }
+    if (isOk) {
+      SFX.correct();
+    } else if (qz.lastGaveUp) {
+      SFX.giveup();
+    } else {
+      SFX.wrong();
+    }
     saveStore();
     renderTopbar();
   }
@@ -2372,7 +2473,12 @@
   }
 
   function recordQuizCompletion(qz) {
-    if (qz.isCustomMistakeQuiz) return;
+    if (qz.isCustomMistakeQuiz) {
+      const t = qz.questions.length || 10;
+      if (qz.correctCount >= Math.min(PASS_SCORE, t)) SFX.pass();
+      else SFX.fail();
+      return;
+    }
     const pSubj = curPlayer()[qz.subj];
     if (!pSubj.levelHistory) pSubj.levelHistory = {};
     if (!Array.isArray(pSubj.levelHistory[qz.level])) pSubj.levelHistory[qz.level] = [];
@@ -2385,6 +2491,7 @@
         forced: true,
         ts: Date.now()
       });
+      SFX.pass();
       saveStore();
       return;
     }
@@ -2396,7 +2503,8 @@
       pSubj.highScores[qz.level] = score;
     }
     const needCorrect = Math.min(PASS_SCORE, total);
-    if (qz.correctCount >= needCorrect && !pSubj.passedLevels.includes(qz.level)) {
+    const passed = qz.correctCount >= needCorrect;
+    if (passed && !pSubj.passedLevels.includes(qz.level)) {
       pSubj.passedLevels.push(qz.level);
     }
     pSubj.levelHistory[qz.level].push({
@@ -2405,6 +2513,8 @@
       total,
       ts: Date.now()
     });
+    if (passed) SFX.pass();
+    else SFX.fail();
     saveStore();
   }
 
